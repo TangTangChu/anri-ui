@@ -125,7 +125,7 @@ module 负责以下配置：
 
 | 字段 | 使用位置 |
 | --- | --- |
-| `close` | Dialog、Drawer、Lightbox |
+| `close` | Dialog、Drawer、Lightbox、Toast |
 | `clear` | Input 清空 action |
 | `search` | Input 搜索 action |
 | `loading` | Spinner、LoadMore |
@@ -192,7 +192,7 @@ provideAnriLabels(
 );
 ```
 
-组件取值顺序是 props、全局 labels、内置默认值。局部需要不同文案时，继续传 `:labels` 或 `label`。
+组件取值顺序是 props、全局 labels、内置默认值。局部需要不同文案时，继续传组件的 `labels`，或 `close-label` 这类单点属性。
 
 `provideAnriLabels` 使用 Vue 的 `provide`，必须在 setup 中调用。Nuxt 在 `app.vue` 的 setup 中调用一次即可。
 

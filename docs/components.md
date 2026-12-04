@@ -21,7 +21,7 @@
 | `AnriTooltip` | 基于 floating-ui 实现。 |
 | `AnriImage` | 处理加载态、错误态和图片缓存，并可配置是否将 http 升级为 https。 |
 | `AnriLightbox` | 依赖 `AnriUI` 注入的图片查看器状态。 |
-| `AnriToast` | 依赖 `AnriUI` 注入的消息状态，在页面底部居中堆叠；通过 `useToast` 的 `showToast` 触发，`duration` 传 0 常驻。 |
+| `AnriToast` | 依赖 `AnriUI` 注入的消息状态，在页面底部居中堆叠，最多同时显示 5 条；通过 `useToast` 的 `showToast` 触发，`duration` 传 0 常驻，悬停或聚焦时暂停倒计时；`close-label` 可覆盖关闭按钮文案。 |
 | `AnriPrevNextNav` | 显示上一篇和下一篇导航。 |
 | `AnriThemeToggle` | 受控组件，通过 `is-dark` 和 `toggle` 事件工作。 |
 | `AnriLocaleSelect` | 受控组件，通过 `locales` 和 `v-model` 工作。 |

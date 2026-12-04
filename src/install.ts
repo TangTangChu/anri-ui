@@ -9,6 +9,9 @@ import { createToastState, toastKey } from "./composables/useToast";
 export const AnriUI = {
     install(app: App): void {
         app.provide(imageViewerKey, createImageViewer());
-        app.provide(toastKey, createToastState());
+
+        const toast = createToastState();
+        app.provide(toastKey, toast);
+        app.onUnmount(toast.dispose);
     },
 };
