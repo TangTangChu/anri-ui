@@ -60,7 +60,7 @@ anri-ui 是一套 Vue 3 组件库，提供以 Anri 为前缀的通用 UI 组件�
 
 - 只允许使用 `styles/theme.css` 定义的语义 token（primary、on-primary、surface、background 等）及其透明度叠加（如 `bg-primary/10`、`text-on-background/60`）；
 - 禁止 `text-gray-500` 这类非语义灰阶，禁止体系外色值、外显渐变与发光效果；
-- 色值由消费方在 `:root` 与 `.dark` 中定义，组件库只拥有 Tailwind 映射；新增 token 时必须同步更新 `styles/theme.css` 头部的契约注释。
+- 色值和阴影由消费方在 `:root` 与 `.dark` 中定义，组件库只做 Tailwind 映射；新增 token（包括 `--shadow-float`）时必须同步更新 `styles/theme.css` 头部的契约注释。
 
 边框与焦点（本项目重点约束）：
 
@@ -71,7 +71,7 @@ anri-ui 是一套 Vue 3 组件库，提供以 Anri 为前缀的通用 UI 组件�
 形状与层次：
 
 - 容器默认使用 `rounded-xl` 或 `rounded-2xl`；`rounded-full` 仅限头像、指示圆点、进度条等天然圆形元素；
-- 不使用盒子阴影做层级装饰，层级关系依靠色块堆叠与透明度叠加表达。
+- 层级优先依靠色块堆叠与透明度表达；确实需要阴影时只用 `shadow-float`（`0 2px 16px 0 rgba(113, 93, 84, 0.06)`），不得用 `shadow-md` 及以上档位，也不得在组件里写其它阴影。
 
 动效：
 

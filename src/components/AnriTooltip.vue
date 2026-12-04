@@ -21,7 +21,7 @@
                     v-if="show && content"
                     ref="floating"
                     role="tooltip"
-                    class="z-[100] px-3 py-2 text-sm text-left leading-relaxed break-words bg-primary rounded-xl text-on-primary w-max max-w-xs shadow-lg origin-center pointer-events-none"
+                    class="z-[100] px-3 py-2 text-sm text-left leading-relaxed break-words bg-primary rounded-xl text-on-primary w-max max-w-xs shadow-float origin-center pointer-events-none"
                     :style="floatingStyles"
                 >
                     {{ content }}

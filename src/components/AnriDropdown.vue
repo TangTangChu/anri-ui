@@ -97,7 +97,7 @@ const ANCHOR_CLASS: Record<Placement, Record<Align, string>> = {
 
 const panelBaseClass = computed(() =>
     [
-        "absolute z-50 flex flex-col gap-1 rounded-xl bg-surface p-2 shadow-[0px_2px_16px_0px_rgba(113,93,84,0.06)] backdrop-blur-md",
+        "absolute z-50 flex flex-col gap-1 rounded-xl bg-surface p-2 shadow-float backdrop-blur-md",
         ANCHOR_CLASS[props.placement][props.align],
         props.offsetClass ||
             (props.placement === "top" ? "mb-3" : "mt-3"),

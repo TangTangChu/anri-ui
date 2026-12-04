@@ -72,8 +72,8 @@ const iconComponent = computed(() => {
 .markdown-alert {
     --alert-bg-opacity: 15%;
     --fgColor-default: var(--on-surface);
-    --fgColor-success: var(--anri-alert-success, #4cd48a);
-    --fgColor-danger: var(--anri-alert-danger, #fe728a);
+    --fgColor-success: var(--color-success);
+    --fgColor-danger: var(--color-error);
     margin: 16px 0;
     padding: 14px 16px;
     border-radius: var(--anri-alert-radius, 12px);
@@ -81,8 +81,6 @@ const iconComponent = computed(() => {
 
 .dark .markdown-alert {
     --alert-bg-opacity: 10%;
-    --fgColor-success: var(--anri-alert-success, #4cc785);
-    --fgColor-danger: var(--anri-alert-danger, #ea647a);
 }
 
 .markdown-alert-title {
@@ -141,20 +139,15 @@ const iconComponent = computed(() => {
 }
 
 .markdown-alert.alert-warn {
-    /* 橘色告警：使用 Tailwind orange 500/600/400，比 tertiary 黄更易读，且不使用琥珀色。 */
-    --alert-warn-text: var(--anri-alert-warn-text, oklch(64.6% 0.222 41.116)); /* orange-600 */
-    --alert-warn-bg: var(--anri-alert-warn-bg, oklch(70.5% 0.213 47.604)); /* orange-500 */
-    background-color: color-mix(in srgb, var(--alert-warn-bg) var(--alert-bg-opacity), transparent);
-}
-
-.dark .markdown-alert.alert-warn {
-    --alert-warn-text: var(--anri-alert-warn-text, oklch(75% 0.183 55.934)); /* orange-400 */
+    /* 橘色告警：文本与底色共用 --warning，明暗由消费方在 :root 与 .dark 中定义。 */
+    --alert-warn: var(--color-warning);
+    background-color: color-mix(in srgb, var(--alert-warn) var(--alert-bg-opacity), transparent);
 }
 
 .markdown-alert.alert-warn .alert-icon,
 .markdown-alert.alert-warn .markdown-alert-title,
 .markdown-alert.alert-warn .markdown-alert-content {
-    color: var(--alert-warn-text);
+    color: var(--alert-warn);
 }
 
 .markdown-alert.alert-error {

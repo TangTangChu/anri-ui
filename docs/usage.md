@@ -70,7 +70,7 @@ module 负责以下配置：
 
 组件使用以下 Tailwind 颜色工具类：
 
-`primary`、`on-primary`、`secondary`、`background`、`on-background`、`surface`、`on-surface`、`surface-container`
+`primary`、`on-primary`、`secondary`、`background`、`on-background`、`surface`、`on-surface`、`surface-container`、`success`、`warning`、`error`
 
 使用方需要在 `:root` 和 `.dark` 中定义这些变量：
 
@@ -87,6 +87,9 @@ module 负责以下配置：
     --surface: #fcfcfc;
     --on-surface: #333333;
     --surface-container: #f0f0f0;
+    --success: #4cd48a;
+    --warning: oklch(64.6% 0.222 41.116);
+    --error: #fe728a;
 }
 
 .dark {
@@ -98,10 +101,15 @@ module 负责以下配置：
     --surface: #262325;
     --on-surface: #f4f0f1;
     --surface-container: #2f2c2d;
+    --success: #4cc785;
+    --warning: oklch(75% 0.183 55.934);
+    --error: #ea647a;
 }
 ```
 
 包内的 `styles/theme.css` 提供 `@theme` 映射和 `@source "../src/components"`，应用只负责提供变量值。
+
+浮动层（Dialog、Tooltip、Toast、Dropdown）只有一档阴影 `shadow-float`（`0 2px 16px 0 rgba(113, 93, 84, 0.06)`），覆盖 `--shadow-float` 即可整体替换。
 
 若 Tailwind 未扫描到包内组件，可在应用的 CSS 中补充：
 

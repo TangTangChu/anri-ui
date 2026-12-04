@@ -5,7 +5,11 @@
  * values. Define these CSS variables in :root and override them in .dark:
  *
  * --primary, --on-primary, --secondary, --background, --on-background,
- * --surface, --on-surface, --surface-container
+ * --surface, --on-surface, --surface-container,
+ * --success, --warning, --error
+ *
+ * Elevated surfaces share one shadow, --shadow-float (0 2px 16px rgba(113, 93, 84, 0.06)).
+ * Define it in :root or .dark to override the default.
  */
 
 @theme {
@@ -17,6 +21,18 @@
     --color-surface: var(--surface, #fcfcfc);
     --color-on-surface: var(--on-surface, #333333);
     --color-surface-container: var(--surface-container, #f0f0f0);
+    --color-success: var(--success, #4cd48a);
+    --color-warning: var(--warning, oklch(64.6% 0.222 41.116));
+    --color-error: var(--error, #fe728a);
+}
+
+/*
+ * Only one shadow is allowed for elevated surfaces. It reads --shadow-float at
+ * runtime, so the consuming app can restyle every floating layer from :root or
+ * .dark without touching component classes.
+ */
+@utility shadow-float {
+    box-shadow: var(--shadow-float, 0px 2px 16px 0px rgba(113, 93, 84, 0.06));
 }
 
 /* Tailwind 4 does not scan node_modules by default. */
