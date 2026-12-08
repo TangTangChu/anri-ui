@@ -44,6 +44,9 @@ export {
     provideAnriLabels,
     useAnriLabels,
 } from "./composables/useAnriLabels";
+export { useOverlayLayer } from "./composables/useOverlayStack";
+export type { OverlayLayerOptions } from "./composables/useOverlayStack";
+export { useScrollLock } from "./composables/useScrollLock";
 
 export type {
     AnriLabels,

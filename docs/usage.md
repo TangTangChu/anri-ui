@@ -111,7 +111,7 @@ module 负责以下配置：
 
 包内的 `styles/theme.css` 提供 `@theme` 映射和 `@source "../src/components"`，应用只负责提供变量值。
 
-浮动层（Dialog、Tooltip、Toast、Dropdown）只有一档阴影 `shadow-float`（`0 2px 16px 0 rgba(113, 93, 84, 0.06)`），覆盖 `--shadow-float` 即可整体替换。
+浮动层（Dialog、Tooltip、Toast、Dropdown）只有一档阴影 `shadow-float`（`0 2px 16px 0 rgba(113, 93, 84, 0.06)`），覆盖 `--shadow-float` 即可整体替换。`AnriOverlay` 的 `z-index` 接受任意数值，直接写到内联 style，不受 Tailwind 类名限制。
 
 若 Tailwind 未扫描到包内组件，可在应用的 CSS 中补充：
 
@@ -209,4 +209,30 @@ provideAnriLabels(
         page: (page) => `第 ${page} 页`,
     }"
 />
+```
+
+## 组合式函数
+
+### useOverlayLayer
+
+把弹层注册进全局层栈，同一个应用里只有最后打开的一层会收到 Esc 与其他按键：
+
+```ts
+useOverlayLayer({
+    active: () => isOpen.value,
+    onEscape: close,
+    onKeydown: (event) => {
+        // 方向键一类的层内导航
+    },
+});
+```
+
+Dialog、Drawer、Lightbox、Dropdown 已经内置。自定义浮层接入后即可获得「Esc 只关闭最上面一层」的行为。
+
+### useScrollLock
+
+打开期间锁定 body 滚动，多个浮层同时打开时按引用计数释放：
+
+```ts
+useScrollLock(() => props.show);
 ```

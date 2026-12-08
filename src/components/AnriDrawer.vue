@@ -56,6 +56,8 @@
 import { computed } from "vue";
 import { XMarkIcon } from "@heroicons/vue/24/outline";
 import { useAnriLabels } from "../composables/useAnriLabels";
+import { useOverlayLayer } from "../composables/useOverlayStack";
+import { useScrollLock } from "../composables/useScrollLock";
 
 const props = withDefaults(
     defineProps<{
@@ -81,4 +83,15 @@ const closeText = computed(
 const emit = defineEmits<{
     (e: "update:show", value: boolean): void;
 }>();
+
+const close = (): void => {
+    emit("update:show", false);
+};
+
+useScrollLock(() => props.show);
+
+useOverlayLayer({
+    active: () => props.show,
+    onEscape: close,
+});
 </script>

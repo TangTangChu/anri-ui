@@ -111,7 +111,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, nextTick, onUnmounted, ref, watch } from "vue";
 import {
     XMarkIcon,
     ChevronLeftIcon,
@@ -122,6 +122,7 @@ import {
 import { useImageViewer } from "../composables/useImageViewer";
 import { useImageCache } from "../composables/useImageCache";
 import { useAnriLabels } from "../composables/useAnriLabels";
+import { useOverlayLayer } from "../composables/useOverlayStack";
 import AnriOverlay from "./AnriOverlay.vue";
 import type { AnriLightboxLabels } from "../types";
 
@@ -412,19 +413,17 @@ const handleTouchEnd = () => {
     lastTouchDistance.value = 0;
 };
 
-const handleKeydown = (e: KeyboardEvent) => {
-    if (!isOpen.value) return;
-    if (e.key === "Escape") closeViewer();
-    if (e.key === "ArrowLeft") prevImage();
-    if (e.key === "ArrowRight") nextImage();
-};
-
-onMounted(() => {
-    window.addEventListener("keydown", handleKeydown);
+/* Esc 与左右方向键交给层栈处理：Lightbox 开在 Dialog 之上时先关自己。 */
+useOverlayLayer({
+    active: () => isOpen.value,
+    onEscape: closeViewer,
+    onKeydown: (event) => {
+        if (event.key === "ArrowLeft") prevImage();
+        if (event.key === "ArrowRight") nextImage();
+    },
 });
 
 onUnmounted(() => {
-    window.removeEventListener("keydown", handleKeydown);
     stopDrag();
 });
 

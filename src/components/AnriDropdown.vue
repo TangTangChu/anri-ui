@@ -1,6 +1,7 @@
 <script lang="ts" setup>
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { useClickAway } from "../composables/useClickAway";
+import { useOverlayLayer } from "../composables/useOverlayStack";
 
 type Align = "left" | "right";
 type Placement = "bottom" | "top";
@@ -34,6 +35,7 @@ const props = withDefaults(
 
 const isOpen = defineModel<boolean>({ default: false });
 const rootRef = ref<HTMLElement | null>(null);
+const panelRef = ref<HTMLElement | null>(null);
 
 const close = () => {
     isOpen.value = false;
@@ -74,15 +76,49 @@ const onMouseLeave = () => {
     scheduleHoverClose();
 };
 
+let previouslyFocused: HTMLElement | null = null;
+let closedByPointer = false;
+
 useClickAway(
     rootRef,
     () => {
+        closedByPointer = true;
         close();
     },
     {
         enabled: () => isOpen.value,
     },
 );
+
+/* 打开时记录焦点，关闭后还原；点击页面其他位置关闭时不改动焦点。 */
+watch(isOpen, (open) => {
+    if (typeof document === "undefined") return;
+
+    if (open) {
+        previouslyFocused = document.activeElement as HTMLElement | null;
+        return;
+    }
+
+    const active = document.activeElement as HTMLElement | null;
+    const focusKeptElsewhere =
+        active !== null &&
+        active !== document.body &&
+        !panelRef.value?.contains(active);
+
+    if (!closedByPointer && !focusKeptElsewhere) {
+        previouslyFocused?.focus();
+    }
+
+    previouslyFocused = null;
+    closedByPointer = false;
+});
+
+useOverlayLayer({
+    active: () => isOpen.value,
+    onEscape: close,
+});
+
+defineExpose({ panel: panelRef });
 
 const ANCHOR_CLASS: Record<Placement, Record<Align, string>> = {
     bottom: {
@@ -142,6 +178,7 @@ const panelBaseClass = computed(() =>
         >
             <div
                 v-if="isOpen"
+                ref="panelRef"
                 :class="panelBaseClass"
                 :role="panelRole"
             >
@@ -152,6 +189,7 @@ const panelBaseClass = computed(() =>
         <div
             v-else
             v-if="isOpen"
+            ref="panelRef"
             :class="panelBaseClass"
             :role="panelRole"
         >

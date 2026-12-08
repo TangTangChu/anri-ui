@@ -50,17 +50,11 @@
 </template>
 
 <script setup lang="ts">
-import {
-    computed,
-    nextTick,
-    onMounted,
-    onUnmounted,
-    ref,
-    watch,
-} from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import { XMarkIcon } from "@heroicons/vue/24/outline";
 import AnriOverlay from "./AnriOverlay.vue";
 import { useAnriLabels } from "../composables/useAnriLabels";
+import { useOverlayLayer } from "../composables/useOverlayStack";
 
 const modelValue = defineModel<boolean>({ default: false });
 
@@ -129,23 +123,17 @@ const handleBackdropClick = () => {
 const FOCUSABLE_SELECTOR =
     'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-const handleKeydown = (e: KeyboardEvent) => {
-    if (!modelValue.value) return;
+/* 只有栈顶弹层会收到按键，嵌套时外层的 Tab 循环不会干扰内层的焦点。 */
+const trapTab = (event: KeyboardEvent) => {
+    if (event.key !== "Tab") return;
     const dialog = dialogRef.value;
     if (!dialog) return;
-
-    if (e.key === "Escape") {
-        close();
-        return;
-    }
-
-    if (e.key !== "Tab") return;
 
     const focusables = Array.from(
         dialog.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
     );
     if (focusables.length === 0) {
-        e.preventDefault();
+        event.preventDefault();
         dialog.focus();
         return;
     }
@@ -156,19 +144,25 @@ const handleKeydown = (e: KeyboardEvent) => {
     const inside = active !== null && dialog.contains(active);
 
     if (
-        e.shiftKey &&
+        event.shiftKey &&
         (!inside || active === first || active === dialog)
     ) {
-        e.preventDefault();
+        event.preventDefault();
         last.focus();
     } else if (
-        !e.shiftKey &&
+        !event.shiftKey &&
         (!inside || active === last || active === dialog)
     ) {
-        e.preventDefault();
+        event.preventDefault();
         first.focus();
     }
 };
+
+useOverlayLayer({
+    active: () => modelValue.value,
+    onEscape: close,
+    onKeydown: trapTab,
+});
 
 watch(
     modelValue,
@@ -177,24 +171,12 @@ watch(
         if (isOpen) {
             previouslyFocused = document.activeElement as HTMLElement | null;
             nextTick(() => {
-                if (dialogRef.value) {
-                    dialogRef.value.focus();
-                }
+                dialogRef.value?.focus();
             });
         } else {
-            if (previouslyFocused) {
-                previouslyFocused.focus();
-            }
+            previouslyFocused?.focus();
             previouslyFocused = null;
         }
     },
 );
-
-onMounted(() => {
-    document.addEventListener("keydown", handleKeydown);
-});
-
-onUnmounted(() => {
-    document.removeEventListener("keydown", handleKeydown);
-});
 </script>

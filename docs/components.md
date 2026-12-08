@@ -9,8 +9,8 @@
 | `AnriSelector` | 提供 pill 和 text 两种变体。 |
 | `AnriAlert` | 支持 info、succ、warn、error、important、plain 六种类型。 |
 | `AnriDialog` | 包含焦点陷阱，并支持 Esc 和点击遮罩关闭；`footer` 插槽的按钮默认右对齐，作用域暴露 `close`。 |
-| `AnriDrawer` | 从底部滑入的抽屉，不依赖特定屏幕断点；可用 `panel-class` 覆盖面板样式。 |
-| `AnriDropdown` | 支持点击外部关闭、悬停打开，以及 top 和 bottom 两个方向。 |
+| `AnriDrawer` | 从底部滑入的抽屉，不依赖特定屏幕断点；打开时锁定背景滚动，Esc 关闭；可用 `panel-class` 覆盖面板样式。 |
+| `AnriDropdown` | 支持点击外部关闭、悬停打开、Esc 关闭并把焦点还给触发元素，以及 top 和 bottom 两个方向。 |
 | `AnriSelect` | 基于 `AnriDropdown` 实现，选项可以携带图片。 |
 | `AnriSwitch` | 受控开关，通过 `v-model` 工作，提供 sm、md、lg 三种尺寸。 |
 | `AnriRadioGroup` | 单选组，通过 `options` 与 `v-model` 工作，自动生成原生 radio 的分组名。 |
