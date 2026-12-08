@@ -270,3 +270,15 @@ const nameField = useAnriField({
 ```
 
 `nameField.attrs` 包含 `id`、`aria-describedby`、`aria-invalid`；输入框的 `invalid` 负责错误态配色。
+
+### useRovingFocus
+
+方向键、Home、End 在容器内的选项之间移动焦点，默认取未禁用的 `role="option"`：
+
+```ts
+const { focusIndex } = useRovingFocus({
+    container: () => panelRef.value,
+});
+```
+
+`AnriSelect` 用它做选项键盘导航，自定义 listbox 可以复用同一套逻辑。

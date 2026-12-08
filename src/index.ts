@@ -48,6 +48,11 @@ export { useAnriField } from "./composables/useAnriField";
 export type { AnriField, AnriFieldOptions } from "./composables/useAnriField";
 export { useOverlayLayer } from "./composables/useOverlayStack";
 export type { OverlayLayerOptions } from "./composables/useOverlayStack";
+export { useRovingFocus } from "./composables/useRovingFocus";
+export type {
+    RovingFocus,
+    RovingFocusOptions,
+} from "./composables/useRovingFocus";
 export { useScrollLock } from "./composables/useScrollLock";
 
 export type {

@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { nextTick, ref, watch } from "vue";
 import AnriDropdown from "./AnriDropdown.vue";
 import AnriImage from "./AnriImage.vue";
+import { useRovingFocus } from "../composables/useRovingFocus";
 import type { AnriSelectOption } from "../types";
 
-withDefaults(
+const props = withDefaults(
     defineProps<{
         modelValue: string | number;
         options: AnriSelectOption[];
@@ -24,6 +26,24 @@ const emit = defineEmits<{
     (e: "update:modelValue", value: string | number): void;
 }>();
 
+const isOpen = ref(false);
+const dropdownRef = ref<InstanceType<typeof AnriDropdown> | null>(null);
+
+const { focusIndex } = useRovingFocus({
+    container: () => dropdownRef.value?.panel ?? null,
+});
+
+/* 展开后把焦点放到当前选项上，方向键从这里开始移动；Esc 关闭后焦点回到触发按钮。 */
+watch(isOpen, async (open) => {
+    if (!open) return;
+
+    await nextTick();
+    const index = props.options.findIndex(
+        (option) => option.value === props.modelValue,
+    );
+    focusIndex(Math.max(index, 0));
+});
+
 const select = (value: string | number, close: () => void): void => {
     emit("update:modelValue", value);
     close();
@@ -32,14 +52,16 @@ const select = (value: string | number, close: () => void): void => {
 
 <template>
     <AnriDropdown
+        ref="dropdownRef"
+        v-model="isOpen"
         :align="align"
         :placement="placement"
         :width-class="widthClass"
         :panel-class="panelClass"
         panel-role="listbox"
     >
-        <template #trigger="{ toggle, isOpen }">
-            <slot name="trigger" :toggle="toggle" :isOpen="isOpen" />
+        <template #trigger="{ toggle, isOpen: open }">
+            <slot name="trigger" :toggle="toggle" :isOpen="open" />
         </template>
 
         <template #menu="{ close }">
@@ -48,6 +70,7 @@ const select = (value: string | number, close: () => void): void => {
                 :key="option.value"
                 type="button"
                 role="option"
+                tabindex="-1"
                 :aria-selected="option.value === modelValue"
                 class="group flex w-full cursor-pointer items-center gap-3 rounded-lg px-1 py-1.5 text-left transition-colors duration-150"
                 :class="
