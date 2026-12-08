@@ -10,9 +10,9 @@
     },
     "dependencies": {
         "anri-ui": "workspace:*",
-        "nuxt": "^4.5.2",
-        "vue": "^3.5.41",
-        "vue-router": "^5.2.0"
+        "nuxt": "^4.7.1",
+        "vue": "^3.5.47",
+        "vue-router": "^5.6.1"
     },
     "devDependencies": {
         "@tailwindcss/vite": "^4.3.3",

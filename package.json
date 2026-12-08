@@ -50,14 +50,14 @@
     "dependencies": {
         "@floating-ui/vue": "^1.1.11",
         "@heroicons/vue": "^2.2.0",
-        "@nuxt/kit": "^4.5.2"
+        "@nuxt/kit": "^4.7.1"
     },
     "devDependencies": {
-        "oxlint": "^1.79.0",
-        "prettier": "^3.9.6",
+        "oxlint": "^1.97.0",
+        "prettier": "^3.10.2",
         "typescript": "^6.0.3",
-        "vue": "^3.5.41",
-        "vue-router": "^5.2.0",
-        "vue-tsc": "^3.3.11"
+        "vue": "^3.5.47",
+        "vue-router": "^5.6.1",
+        "vue-tsc": "^3.4.1"
     }
 }
