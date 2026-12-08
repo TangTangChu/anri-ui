@@ -282,3 +282,22 @@ const { focusIndex } = useRovingFocus({
 ```
 
 `AnriSelect` 用它做选项键盘导航，自定义 listbox 可以复用同一套逻辑。
+
+### useGamepadNavigation
+
+接入手柄后，方向键与左摇杆移动焦点，A 触发当前元素，B 关闭最上层弹层：
+
+```ts
+useGamepadNavigation({ haptics: true });
+```
+
+| 选项 | 默认值 | 说明 |
+| --- | --- | --- |
+| `repeatDelay` | 400 | 按住方向键后，开始重复之前的等待（毫秒） |
+| `repeatInterval` | 110 | 按住方向键时的重复间隔（毫秒） |
+| `deadzone` | 0.5 | 摇杆死区，低于该值的位移视为未推动 |
+| `haptics` | false | 确认与返回时触发手柄震动 |
+
+移动范围优先取最上层弹层的容器，Dialog、Drawer、Lightbox 已经声明容器，没有弹层时取整个文档。`role="listbox"`、`role="menu"`、`role="radiogroup"` 内部按 DOM 顺序移动，其余按元素在屏幕上的位置做空间选点。按键布局取 W3C 标准手柄：0 为 A、1 为 B、12 至 15 为方向键。
+
+返回值为 `{ connected, gamepadId, stop }`，可用于显示接入状态或主动停止轮询；组件卸载时会自动停止。

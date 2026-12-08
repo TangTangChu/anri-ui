@@ -46,6 +46,12 @@ export {
 } from "./composables/useAnriLabels";
 export { useAnriField } from "./composables/useAnriField";
 export type { AnriField, AnriFieldOptions } from "./composables/useAnriField";
+export { useGamepadNavigation } from "./composables/useGamepad";
+export type {
+    GamepadAction,
+    GamepadNavigation,
+    GamepadNavigationOptions,
+} from "./composables/useGamepad";
 export { useOverlayLayer } from "./composables/useOverlayStack";
 export type { OverlayLayerOptions } from "./composables/useOverlayStack";
 export { useRovingFocus } from "./composables/useRovingFocus";

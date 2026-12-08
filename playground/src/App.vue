@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { provideAnriLabels } from "anri-ui";
+import { provideAnriLabels, useGamepadNavigation } from "anri-ui";
 import BackgroundDecoration from "./components/BackgroundDecoration.vue";
 
 provideAnriLabels({
@@ -29,6 +29,8 @@ provideAnriLabels({
     switchLanguage: "切换语言",
     toggleTheme: "切换主题",
 });
+
+useGamepadNavigation({ haptics: true });
 </script>
 
 <template>

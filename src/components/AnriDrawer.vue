@@ -22,6 +22,7 @@
         >
             <div
                 v-if="show"
+                ref="panelRef"
                 class="fixed right-0 bottom-0 left-0 z-50 flex max-h-[85vh] flex-col rounded-t-3xl border-t border-[color-mix(in_srgb,var(--on-surface)_10%,transparent)] bg-background p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
                 :class="panelClass"
             >
@@ -53,7 +54,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { XMarkIcon } from "@heroicons/vue/24/outline";
 import { useAnriLabels } from "../composables/useAnriLabels";
 import { useOverlayLayer } from "../composables/useOverlayStack";
@@ -90,8 +91,11 @@ const close = (): void => {
 
 useScrollLock(() => props.show);
 
+const panelRef = ref<HTMLElement | null>(null);
+
 useOverlayLayer({
     active: () => props.show,
     onEscape: close,
+    container: () => panelRef.value,
 });
 </script>

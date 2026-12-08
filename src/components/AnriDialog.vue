@@ -162,6 +162,7 @@ useOverlayLayer({
     active: () => modelValue.value,
     onEscape: close,
     onKeydown: trapTab,
+    container: () => dialogRef.value,
 });
 
 watch(

@@ -7,6 +7,8 @@ export interface OverlayLayerOptions {
     onEscape: () => void;
     /** 栈顶层收到的其他按键，用于方向键一类的层内导航。 */
     onKeydown?: (event: KeyboardEvent) => void;
+    /** 弹层容器：焦点导航与手柄输入默认限制在该范围内。 */
+    container?: () => HTMLElement | null;
 }
 
 interface OverlayLayer extends OverlayLayerOptions {
@@ -25,6 +27,21 @@ const activeLayer = (): OverlayLayer | null => {
         if (layer.active()) return layer;
     }
     return null;
+};
+
+/** 最上层弹层的容器，用于把焦点导航限制在弹层内部。 */
+export const topLayerContainer = (): HTMLElement | null => {
+    const layer = activeLayer();
+    return layer?.container?.() ?? null;
+};
+
+/** 关闭最上层弹层；没有打开的弹层时返回 false。 */
+export const dismissTopLayer = (): boolean => {
+    const layer = activeLayer();
+    if (layer === null) return false;
+
+    layer.onEscape();
+    return true;
 };
 
 /*

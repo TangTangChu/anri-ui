@@ -1,6 +1,7 @@
 <template>
     <AnriOverlay v-model="modelValue">
         <div
+            ref="contentRef"
             class="relative w-full h-full flex items-center justify-center p-4 sm:p-8"
         >
             <!-- Close button -->
@@ -172,6 +173,7 @@ const isDragging = ref(false);
 const startX = ref(0);
 const startY = ref(0);
 
+const contentRef = ref<HTMLElement | null>(null);
 const viewportRef = ref<HTMLDivElement | null>(null);
 const imageRef = ref<HTMLImageElement | null>(null);
 
@@ -421,6 +423,7 @@ useOverlayLayer({
         if (event.key === "ArrowLeft") prevImage();
         if (event.key === "ArrowRight") nextImage();
     },
+    container: () => contentRef.value,
 });
 
 onUnmounted(() => {
