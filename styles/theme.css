@@ -6,7 +6,10 @@
  *
  * --primary, --on-primary, --secondary, --background, --on-background,
  * --surface, --on-surface, --surface-container,
- * --success, --warning, --error
+ * --success, --warning, --warning-container, --error
+ *
+ * --warning 与 --warning-container 是同一提示色的两级：前者用于图标与文字，
+ * 后者用于背景。
  *
  * Elevated surfaces share one shadow, --shadow-float (0 2px 16px rgba(113, 93, 84, 0.06)).
  * Define it in :root or .dark to override the default.
@@ -23,6 +26,7 @@
     --color-surface-container: var(--surface-container, #f0f0f0);
     --color-success: var(--success, #4cd48a);
     --color-warning: var(--warning, oklch(64.6% 0.222 41.116));
+    --color-warning-container: var(--warning-container, oklch(70.5% 0.213 47.604));
     --color-error: var(--error, #fe728a);
 }
 

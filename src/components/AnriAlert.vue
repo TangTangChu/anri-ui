@@ -139,9 +139,9 @@ const iconComponent = computed(() => {
 }
 
 .markdown-alert.alert-warn {
-    /* 橘色告警：文本与底色共用 --warning，明暗由消费方在 :root 与 .dark 中定义。 */
+    --alert-warn-bg: var(--color-warning-container);
     --alert-warn: var(--color-warning);
-    background-color: color-mix(in srgb, var(--alert-warn) var(--alert-bg-opacity), transparent);
+    background-color: color-mix(in srgb, var(--alert-warn-bg) var(--alert-bg-opacity), transparent);
 }
 
 .markdown-alert.alert-warn .alert-icon,

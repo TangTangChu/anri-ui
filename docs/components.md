@@ -7,7 +7,7 @@
 | `AnriInput` | 提供 default、soft、filled、ghost 四种变体；`invalid` 切换错误态配色；右侧操作区支持预制 action（`allow-clear` 清空、`allow-search` 搜索，回车同样触发 `search` 事件）与可点击的 `action` 插槽；`action-outside` 插槽在输入框外侧渲染操作，自带进出场位移动画（子元素需携带 key）。 |
 | `AnriTextarea` | 与 `AnriInput` 共用四种变体与 `invalid` 错误态的多行输入框；`rows` 等原生属性可直接透传。 |
 | `AnriSelector` | 提供 pill 和 text 两种变体。 |
-| `AnriAlert` | 支持 info、succ、warn、error、important、plain 六种类型。 |
+| `AnriAlert` | 支持 info、succ、warn、error、important、plain 六种类型；warn 的背景色为 `warning-container`，图标与文字色为 `warning`。 |
 | `AnriDialog` | 包含焦点陷阱，并支持 Esc 和点击遮罩关闭；`footer` 插槽的按钮默认右对齐，作用域暴露 `close`。 |
 | `AnriDrawer` | 从底部滑入的抽屉，不依赖特定屏幕断点；打开时锁定背景滚动，Esc 关闭；可用 `panel-class` 覆盖面板样式。 |
 | `AnriDropdown` | 支持点击外部关闭、悬停打开、Esc 关闭并把焦点还给触发元素，以及 top 和 bottom 两个方向。 |

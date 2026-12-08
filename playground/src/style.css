@@ -14,6 +14,7 @@
     --surface-container: #f0f0f0;
     --success: #4cd48a;
     --warning: oklch(64.6% 0.222 41.116);
+    --warning-container: oklch(70.5% 0.213 47.604);
     --error: #fe728a;
 }
 
