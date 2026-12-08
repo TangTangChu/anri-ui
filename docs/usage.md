@@ -23,6 +23,8 @@ import { AnriButton, AnriDialog } from "anri-ui";
 </template>
 ```
 
+组件库声明了 `"sideEffects": false`，未使用的组件与 composable 在打包时会被摇树移除。请始终使用具名导入，避免 `import *` 写法。
+
 `AnriUI` 为图片查看器（`AnriLightbox` / `useImageViewer`）与消息提示（`AnriToast` / `useToast`）注入应用级状态。状态按 Vue 应用隔离；SSR 下按请求隔离。
 
 包安装到 `node_modules` 后，Vite 默认会预构建依赖。需要在配置中排除该包：
