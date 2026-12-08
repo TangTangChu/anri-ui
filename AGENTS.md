@@ -107,4 +107,9 @@ pnpm build:nuxt    # 构建 Nuxt playground，Windows 日常不执行，见下�
 - README.md 只保留安装入口级别的说明；组件行为与 props 变更必须同步更新 docs/components.md，用法与集成方式变更更新 docs/usage.md，目录与脚本变更更新 docs/development.md；
 - 文档使用简体中文，示例代码保证可直接运行；
 - 使用者通过 GitHub 引用（`github:TangTangChu/anri-ui#main`）安装，因此 main 分支必须保持可用状态：合入前 lint 与 typecheck 必须通过，发布性改动需同步更新 `package.json` 的 version；
-- git 提交遵循 Conventional Commits，格式为 `type: summary` 或 `type(scope): summary`（如 `feat(button): add loading state`），一次提交只承载一件事，按功能分批提交。
+- git 提交遵循 Conventional Commits，格式为 `type: summary` 或 `type(scope): summary`（如 `feat(button): add loading state`）；
+- 提交粒度按需求划分：一次需求或一个独立功能对应一个提交，该需求内的实现、组件改动与文档更新属于同一个提交，不按文件、按阶段或按「先实现、后补文档」拆成多个；
+- 文档不单独提交：`docs/components.md`、`docs/usage.md` 的对应段落与功能代码同批提交；只有改动本身即为规则或说明时才单独提交；
+- 同一批工作中的措辞与注释修正，在提交前并入所属提交，不新增「修正」「补充」一类的提交；
+- 跨多个组件的同一次改造按一次改造提交，不按组件逐项拆分；
+- 只有在两部分改动可以独立回滚、单独提交确实有意义时才拆分。
