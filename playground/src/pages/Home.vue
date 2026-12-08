@@ -22,7 +22,6 @@ import {
     AnriSwitch,
     AnriTextarea,
     AnriThemeToggle,
-    AnriToast,
     AnriTooltip,
     useImageViewer,
     useToast,
@@ -430,7 +429,6 @@ const toggleMore = (): void => {
                     常驻错误 Toast
                 </AnriButton>
             </div>
-            <AnriToast />
         </section>
 
         <section>

@@ -1,4 +1,4 @@
-import { computed, inject, provide, toValue } from "vue";
+import { computed, getCurrentInstance, inject, provide, toValue } from "vue";
 import type { ComputedRef, InjectionKey } from "vue";
 import type { AnriLabels, AnriLabelsSource } from "../types";
 
@@ -15,6 +15,10 @@ export const provideAnriLabels = (
 ): ComputedRef<AnriLabels> => {
     const labels = computed(() => toValue(source));
     provide(anriLabelsKey, labels);
+
+    // 同一份文案复制到 app 级 provide：应用树外渲染的消息容器读不到组件级 provide。
+    getCurrentInstance()?.appContext.app.provide(anriLabelsKey, labels);
+
     return labels;
 };
 

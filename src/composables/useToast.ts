@@ -36,9 +36,12 @@ interface ToastTimer {
 
 /**
  * Creates the app-level toast state.
+ * onShow 在每条消息入队前调用，AnriUI 用它按需挂载消息容器。
  * Shared singleton per Vue app (per SSR request).
  */
-export const createToastState = (): AnriToastState => {
+export const createToastState = (options: {
+    onShow?: () => void;
+} = {}): AnriToastState => {
     const toasts = ref<AnriToastItem[]>([]);
     const timers = new Map<number, ToastTimer>();
     let nextToastId = 0;
@@ -105,6 +108,7 @@ export const createToastState = (): AnriToastState => {
                 "[anri-ui] Toast duration must be 0 or a positive number.",
             );
         }
+        options.onShow?.();
         const id = ++nextToastId;
         const next = [...toasts.value, { id, type, message }];
         const overflow = next.length - MAX_TOASTS;
