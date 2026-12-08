@@ -8,7 +8,7 @@
         class="w-full resize-y rounded-xl border-2 font-bold text-on-background outline-none transition-all duration-200 ease-out placeholder:text-on-background/30"
         :class="[
             sizeClasses[props.size],
-            variantClasses[props.variant],
+            stateClasses,
             props.disabled
                 ? 'opacity-50 cursor-not-allowed'
                 : 'cursor-text',
@@ -23,6 +23,8 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from "vue";
+
 type AnriTextareaVariant = "default" | "soft" | "filled" | "ghost";
 type AnriTextareaSize = "sm" | "md" | "lg";
 
@@ -37,6 +39,7 @@ const props = withDefaults(
         size?: AnriTextareaSize;
         placeholder?: string;
         disabled?: boolean;
+        invalid?: boolean;
     }>(),
     {
         modelValue: "",
@@ -44,6 +47,7 @@ const props = withDefaults(
         size: "md",
         placeholder: "",
         disabled: false,
+        invalid: false,
     },
 );
 
@@ -70,6 +74,22 @@ const variantClasses: Record<AnriTextareaVariant, string> = {
         "border-transparent bg-surface-container hover:bg-on-background/10 focus:bg-on-background/10 focus:ring-2 focus:ring-on-background/10",
     ghost: "border-transparent bg-transparent hover:bg-on-background/5 focus:bg-on-background/5 focus:ring-2 focus:ring-on-background/5",
 };
+
+/* 错误态仅替换 ring 与底色，档位与常规态一致；ring 透明度跟随聚焦底色。 */
+const invalidVariantClasses: Record<AnriTextareaVariant, string> = {
+    default:
+        "border-transparent bg-error/5 hover:bg-error/10 focus:bg-error/10 focus:outline-none focus:ring-2 focus:ring-error/5",
+    soft: "border-transparent bg-error/5 hover:bg-error/10 focus:bg-error/10 focus:outline-none focus:ring-2 focus:ring-error/5",
+    filled:
+        "border-transparent bg-error/5 hover:bg-error/10 focus:bg-error/10 focus:outline-none focus:ring-2 focus:ring-error/5",
+    ghost: "border-transparent bg-transparent hover:bg-error/5 focus:bg-error/5 focus:outline-none focus:ring-2 focus:ring-error/5",
+};
+
+const stateClasses = computed(() =>
+    props.invalid
+        ? invalidVariantClasses[props.variant]
+        : variantClasses[props.variant],
+);
 
 const onCompositionStart = () => {
     isComposing = true;

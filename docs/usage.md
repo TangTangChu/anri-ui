@@ -238,3 +238,35 @@ Dialog、Drawer、Lightbox、Dropdown 已经内置。自定义浮层接入后即
 ```ts
 useScrollLock(() => props.show);
 ```
+
+### useAnriField
+
+生成字段 id 与 aria 关联，让 label、错误文案与输入框建立对应关系：
+
+```vue
+<script setup lang="ts">
+import { ref } from "vue";
+import { AnriInput, useAnriField } from "anri-ui";
+
+const name = ref("");
+const nameError = ref("");
+const nameField = useAnriField({
+    invalid: () => nameError.value !== "",
+    message: () => nameError.value,
+});
+</script>
+
+<template>
+    <label :for="nameField.id">昵称</label>
+    <AnriInput
+        v-model="name"
+        v-bind="nameField.attrs"
+        :invalid="nameField.invalid"
+    />
+    <p v-if="nameField.hasMessage" :id="nameField.messageId" class="text-error">
+        {{ nameError }}
+    </p>
+</template>
+```
+
+`nameField.attrs` 包含 `id`、`aria-describedby`、`aria-invalid`；输入框的 `invalid` 负责错误态配色。

@@ -18,7 +18,7 @@
                 class="w-full transition-all duration-200 ease-out outline-none rounded-xl border-2 font-bold text-on-background placeholder:text-on-background/30"
                 :class="[
                     sizeClasses[props.size],
-                    variantClasses[props.variant],
+                    stateClasses,
                     hasIcon || props.search ? 'pl-11' : 'pl-4',
                     props.disabled
                         ? 'opacity-50 cursor-not-allowed'
@@ -121,6 +121,7 @@ const props = withDefaults(
         size?: AnriInputSize;
         placeholder?: string;
         disabled?: boolean;
+        invalid?: boolean;
         search?: boolean;
         allowClear?: boolean;
         allowSearch?: boolean;
@@ -135,6 +136,7 @@ const props = withDefaults(
         placeholder: "",
         disabled: false,
         search: false,
+        invalid: false,
         allowClear: false,
         allowSearch: false,
     },
@@ -186,6 +188,22 @@ const variantClasses: Record<AnriInputVariant, string> = {
         "border-transparent bg-surface-container hover:bg-on-background/10 focus:bg-on-background/10 focus:ring-2 focus:ring-on-background/10",
     ghost: "border-transparent bg-transparent hover:bg-on-background/5 focus:bg-on-background/5 focus:ring-2 focus:ring-on-background/5",
 };
+
+/* 错误态仅替换 ring 与底色，档位与常规态一致；ring 透明度跟随聚焦底色。 */
+const invalidVariantClasses: Record<AnriInputVariant, string> = {
+    default:
+        "border-transparent bg-error/5 hover:bg-error/10 focus:bg-error/10 focus:outline-none focus:ring-2 focus:ring-error/5",
+    soft: "border-transparent bg-error/5 hover:bg-error/10 focus:bg-error/10 focus:outline-none focus:ring-2 focus:ring-error/5",
+    filled:
+        "border-transparent bg-error/5 hover:bg-error/10 focus:bg-error/10 focus:outline-none focus:ring-2 focus:ring-error/5",
+    ghost: "border-transparent bg-transparent hover:bg-error/5 focus:bg-error/5 focus:outline-none focus:ring-2 focus:ring-error/5",
+};
+
+const stateClasses = computed(() =>
+    props.invalid
+        ? invalidVariantClasses[props.variant]
+        : variantClasses[props.variant],
+);
 
 const onCompositionStart = () => {
     isComposing = true;
