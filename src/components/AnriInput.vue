@@ -3,7 +3,7 @@
         <div class="relative w-full group">
             <div
                 v-if="hasIcon || props.search"
-                class="absolute inset-y-0 left-0 flex items-center pl-4 pointer-events-none text-on-background/40 transition-colors duration-200 group-focus-within:text-on-background/70"
+                class="absolute inset-y-0 left-0 flex items-center pl-4 pointer-events-none text-on-background/40 transition-colors motion-reduce:transition-none duration-200 group-focus-within:text-on-background/70"
             >
                 <MagnifyingGlassIcon v-if="props.search" class="w-5 h-5" />
                 <slot v-else name="icon" />
@@ -15,7 +15,7 @@
                 :value="modelValue"
                 :disabled="props.disabled"
                 :placeholder="props.placeholder"
-                class="w-full transition-all duration-200 ease-out outline-none rounded-xl border-2 font-bold text-on-background placeholder:text-on-background/30"
+                class="w-full transition-all motion-reduce:transition-none duration-200 ease-out outline-none rounded-xl border-2 font-bold text-on-background placeholder:text-on-background/30"
                 :class="[
                     sizeClasses[props.size],
                     stateClasses,
@@ -43,17 +43,17 @@
             >
                 <slot name="action" />
                 <Transition
-                    enter-active-class="transition-all duration-200 ease-out"
+                    enter-active-class="transition-all motion-reduce:transition-none duration-200 ease-out"
                     enter-from-class="max-w-0 opacity-0"
                     enter-to-class="max-w-6 opacity-100"
-                    leave-active-class="transition-all duration-150 ease-in"
+                    leave-active-class="transition-all motion-reduce:transition-none duration-150 ease-in"
                     leave-from-class="max-w-6 opacity-100"
                     leave-to-class="max-w-0 opacity-0"
                 >
                     <button
                         v-if="showClear"
                         type="button"
-                        class="w-6 shrink-0 overflow-hidden p-1 rounded-lg text-on-background/40 hover:bg-on-background/10 hover:text-on-background/70 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
+                        class="w-6 shrink-0 overflow-hidden p-1 rounded-lg text-on-background/40 hover:bg-on-background/10 hover:text-on-background/70 transition-all motion-reduce:transition-none duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
                         :aria-label="clearText"
                         :title="clearText"
                         @click="clear"
@@ -64,7 +64,7 @@
                 <button
                     v-if="props.allowSearch"
                     type="button"
-                    class="p-1 rounded-lg text-on-background/40 hover:bg-primary/5 hover:text-primary transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
+                    class="p-1 rounded-lg text-on-background/40 hover:bg-primary/5 hover:text-primary transition-all motion-reduce:transition-none duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
                     :aria-label="searchLabelText"
                     :title="searchLabelText"
                     @click="emitSearch"
@@ -88,13 +88,13 @@
             v-if="hasOutsideAction"
             tag="div"
             class="relative flex shrink-0 items-center self-stretch"
-            enter-active-class="transition-all! duration-200 ease-out"
+            enter-active-class="transition-all motion-reduce:transition-none! duration-200 ease-out"
             enter-from-class="translate-x-2 opacity-0"
             enter-to-class="translate-x-0 opacity-100"
-            leave-active-class="transition-all! duration-150 ease-in absolute right-0"
+            leave-active-class="transition-all motion-reduce:transition-none! duration-150 ease-in absolute right-0"
             leave-from-class="translate-x-0 opacity-100"
             leave-to-class="translate-x-2 opacity-0"
-            move-class="transition-transform duration-200 ease-out"
+            move-class="transition-transform motion-reduce:transition-none duration-200 ease-out"
         >
             <slot name="action-outside" />
         </TransitionGroup>
@@ -115,7 +115,6 @@ defineOptions({
 
 const props = withDefaults(
     defineProps<{
-        modelValue?: string | number;
         type?: string;
         variant?: AnriInputVariant;
         size?: AnriInputSize;
@@ -129,7 +128,6 @@ const props = withDefaults(
         searchLabel?: string;
     }>(),
     {
-        modelValue: "",
         type: "text",
         variant: "default",
         size: "md",
@@ -142,8 +140,9 @@ const props = withDefaults(
     },
 );
 
+const modelValue = defineModel<string | number>({ default: "" });
+
 const emit = defineEmits<{
-    (e: "update:modelValue", value: string): void;
     (e: "change", value: string): void;
     (e: "search", value: string): void;
     (e: "focus", event: FocusEvent): void;
@@ -158,7 +157,7 @@ const hasIcon = computed(() => !!slots.icon);
 const hasActionSlot = computed(() => !!slots.action);
 const hasOutsideAction = computed(() => !!slots["action-outside"]);
 const showClear = computed(
-    () => props.allowClear && String(props.modelValue) !== "",
+    () => props.allowClear && String(modelValue.value) !== "",
 );
 const hasActions = computed(
     () => hasActionSlot.value || showClear.value || props.allowSearch,
@@ -212,13 +211,13 @@ const onCompositionStart = () => {
 const onCompositionEnd = (event: CompositionEvent) => {
     isComposing = false;
     const target = event.target as HTMLInputElement;
-    emit("update:modelValue", target.value);
+    modelValue.value = target.value;
 };
 
 const onInput = (event: Event) => {
     if (isComposing) return;
     const target = event.target as HTMLInputElement;
-    emit("update:modelValue", target.value);
+    modelValue.value = target.value;
 };
 
 const onChange = (event: Event) => {
@@ -235,11 +234,11 @@ const onKeydown = (event: KeyboardEvent) => {
 };
 
 const emitSearch = () => {
-    emit("search", String(props.modelValue));
+    emit("search", String(modelValue.value));
 };
 
 const clear = () => {
-    emit("update:modelValue", "");
+    modelValue.value = "";
     emit("change", "");
     emit("clear");
 };

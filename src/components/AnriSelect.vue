@@ -5,9 +5,10 @@ import AnriImage from "./AnriImage.vue";
 import { useRovingFocus } from "../composables/useRovingFocus";
 import type { AnriSelectOption } from "../types";
 
+type SelectionState = "selected" | "idle";
+
 const props = withDefaults(
     defineProps<{
-        modelValue: string | number;
         options: AnriSelectOption[];
         align?: "left" | "right";
         placement?: "bottom" | "top";
@@ -22,9 +23,7 @@ const props = withDefaults(
     },
 );
 
-const emit = defineEmits<{
-    (e: "update:modelValue", value: string | number): void;
-}>();
+const modelValue = defineModel<string | number>({ required: true });
 
 const isOpen = ref(false);
 const dropdownRef = ref<InstanceType<typeof AnriDropdown> | null>(null);
@@ -39,14 +38,33 @@ watch(isOpen, async (open) => {
 
     await nextTick();
     const index = props.options.findIndex(
-        (option) => option.value === props.modelValue,
+        (option) => option.value === modelValue.value,
     );
     focusIndex(Math.max(index, 0));
 });
 
 const select = (value: string | number, close: () => void): void => {
-    emit("update:modelValue", value);
+    modelValue.value = value;
     close();
+};
+
+const selectionState = (option: AnriSelectOption): SelectionState =>
+    option.value === modelValue.value ? "selected" : "idle";
+
+/* 强制色会抹平半透明底色，选中项用系统色表达。 */
+const optionClasses: Record<SelectionState, string> = {
+    selected: "bg-primary/10 forced-colors:bg-[Highlight]",
+    idle: "hover:bg-on-background/5",
+};
+
+const labelClasses: Record<SelectionState, string> = {
+    selected: "text-primary forced-colors:text-[HighlightText]",
+    idle: "text-on-background group-hover:text-primary",
+};
+
+const hintClasses: Record<SelectionState, string> = {
+    selected: "forced-colors:text-[HighlightText]",
+    idle: "",
 };
 </script>
 
@@ -72,12 +90,8 @@ const select = (value: string | number, close: () => void): void => {
                 role="option"
                 tabindex="-1"
                 :aria-selected="option.value === modelValue"
-                class="group flex w-full cursor-pointer items-center gap-3 rounded-lg px-1 py-1.5 text-left transition-colors duration-150"
-                :class="
-                    option.value === modelValue
-                        ? 'bg-primary/10'
-                        : 'hover:bg-on-background/5'
-                "
+                class="group flex w-full cursor-pointer items-center gap-3 rounded-lg px-1 py-1.5 text-left transition-colors motion-reduce:transition-none duration-150"
+                :class="optionClasses[selectionState(option)]"
                 @click="select(option.value, close)"
             >
                 <div v-if="option.image" class="w-8 h-8 shrink-0">
@@ -92,12 +106,8 @@ const select = (value: string | number, close: () => void): void => {
                 </div>
                 <div class="flex flex-col min-w-0 flex-1">
                     <span
-                        class="text-sm font-bold line-clamp-1 group-hover:text-primary transition-colors"
-                        :class="
-                            option.value === modelValue
-                                ? 'text-primary'
-                                : 'text-on-background'
-                        "
+                        class="text-sm font-bold line-clamp-1 transition-colors motion-reduce:transition-none"
+                        :class="labelClasses[selectionState(option)]"
                     >
                         {{ option.label }}
                     </span>
@@ -105,6 +115,7 @@ const select = (value: string | number, close: () => void): void => {
                 <span
                     v-if="option.hint"
                     class="shrink-0 whitespace-nowrap text-xs text-on-background/50"
+                    :class="hintClasses[selectionState(option)]"
                 >
                     {{ option.hint }}
                 </span>

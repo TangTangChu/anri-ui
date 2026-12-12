@@ -1,6 +1,6 @@
 <template>
     <div
-        class="w-full overflow-hidden rounded-full bg-on-background/10"
+        class="w-full overflow-hidden rounded-full bg-on-background/10 forced-colors:outline-2 forced-colors:outline-[CanvasText]"
         :class="sizeClasses[props.size]"
         role="progressbar"
         :aria-valuenow="props.indeterminate ? undefined : percent"
@@ -9,12 +9,12 @@
         :aria-label="props.label"
     >
         <div
-            class="h-full rounded-full"
+            class="h-full rounded-full forced-colors:bg-[Highlight]"
             :class="[
                 colorClasses[props.color],
                 props.indeterminate
                     ? 'w-2/5 anri-progress-indeterminate'
-                    : 'transition-all duration-200 ease-out',
+                    : 'transition-all motion-reduce:transition-none duration-200 ease-out',
             ]"
             :style="props.indeterminate ? undefined : { width: `${percent}%` }"
         />

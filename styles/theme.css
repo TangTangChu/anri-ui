@@ -8,6 +8,13 @@
  * --surface, --on-surface, --surface-container,
  * --success, --warning, --warning-container, --error
  *
+ * The defaults carry both modes via light-dark() and follow the used
+ * color-scheme. .dark switches to dark, so an app that only toggles that
+ * class gets the dark defaults without redefining any variable. The package
+ * declares color-scheme to match (light on :root, dark under .dark), which
+ * also drives native UI such as scrollbars and form controls; both rules sit
+ * in the base layer so any app-level color-scheme rule overrides them.
+ *
  * --warning 与 --warning-container 是同一提示色的两级：前者用于图标与文字，
  * 后者用于背景。
  *
@@ -16,18 +23,34 @@
  */
 
 @theme {
-    --color-primary: var(--primary, #ff8fa3);
+    --color-primary: var(--primary, light-dark(#ff8fa3, #d94b68));
     --color-on-primary: var(--on-primary, #ffffff);
-    --color-secondary: var(--secondary, #74d2fc);
-    --color-background: var(--background, #ffffff);
-    --color-on-background: var(--on-background, #333333);
-    --color-surface: var(--surface, #fcfcfc);
-    --color-on-surface: var(--on-surface, #333333);
-    --color-surface-container: var(--surface-container, #f0f0f0);
-    --color-success: var(--success, #4cd48a);
-    --color-warning: var(--warning, oklch(64.6% 0.222 41.116));
+    --color-secondary: var(--secondary, light-dark(#74d2fc, #3898c6));
+    --color-background: var(--background, light-dark(#ffffff, #1c1a1b));
+    --color-on-background: var(--on-background, light-dark(#333333, #f4f0f1));
+    --color-surface: var(--surface, light-dark(#fcfcfc, #262325));
+    --color-on-surface: var(--on-surface, light-dark(#333333, #f4f0f1));
+    --color-surface-container: var(--surface-container, light-dark(#f0f0f0, #2f2c2d));
+    --color-success: var(--success, light-dark(#4cd48a, #4cc785));
+    --color-warning: var(--warning, light-dark(oklch(64.6% 0.222 41.116), oklch(75% 0.183 55.934)));
     --color-warning-container: var(--warning-container, oklch(70.5% 0.213 47.604));
-    --color-error: var(--error, #fe728a);
+    --color-error: var(--error, light-dark(#fe728a, #ea647a));
+}
+
+/*
+ * color-scheme has to be declared on :root as well as on .dark. Bundlers that
+ * downlevel light-dark() (Lightning CSS, https://lightningcss.dev/transpilation.html)
+ * define the switching variables only on rules that declare color-scheme, so
+ * without the root half the light defaults resolve to both colors at once.
+ */
+@layer base {
+    :root {
+        color-scheme: light;
+    }
+
+    .dark {
+        color-scheme: dark;
+    }
 }
 
 /*
@@ -49,4 +72,16 @@
  */
 html {
     scrollbar-gutter: stable;
+}
+
+/*
+ * Forced-colors mode strips box-shadow, which removes every ring-based focus
+ * indicator. Outline survives, so it takes over as the focus indicator there.
+ * Unlayered on purpose: it must beat the layered outline-none utility.
+ */
+@media (forced-colors: active) {
+    :focus-visible {
+        outline: 2px solid Highlight;
+        outline-offset: 2px;
+    }
 }

@@ -16,18 +16,12 @@
             :class="variant === 'text' ? 'gap-x-2' : ''"
         >
             <button
-                @click="$emit('update:modelValue', option.value)"
-                class="transition-all duration-200 outline-none"
+                class="transition-all motion-reduce:transition-none duration-200 outline-none"
                 :class="[
-                    variant === 'text'
-                        ? modelValue === option.value
-                            ? 'text-primary font-bold px-1 py-0.5'
-                            : 'text-on-background/50 hover:text-on-background/80 px-1 py-0.5'
-                        : 'px-4 py-2 rounded-xl text-sm font-bold ' +
-                          (modelValue === option.value
-                              ? 'bg-primary/10 text-primary'
-                              : 'text-on-background/60 hover:bg-on-background/10 hover:text-on-background focus:bg-on-background/10'),
+                    baseClasses[variant],
+                    stateClasses[variant][selectionState(option)],
                 ]"
+                @click="select(option.value)"
             >
                 {{ option.label }}
             </button>
@@ -42,20 +36,47 @@
 </template>
 
 <script setup lang="ts">
+type AnriSelectorVariant = "pill" | "text";
+type SelectionState = "selected" | "idle";
+
 withDefaults(
     defineProps<{
-        modelValue: string | number;
         options: { label: string; value: string | number }[];
-        variant?: "pill" | "text";
+        variant?: AnriSelectorVariant;
     }>(),
     {
         variant: "pill",
     },
 );
 
-defineEmits<{
-    (e: "update:modelValue", value: string | number): void;
-}>();
+const modelValue = defineModel<string | number>({ required: true });
+
+const selectionState = (option: { value: string | number }): SelectionState =>
+    modelValue.value === option.value ? "selected" : "idle";
+
+const baseClasses: Record<AnriSelectorVariant, string> = {
+    pill: "px-4 py-2 rounded-xl text-sm font-bold",
+    text: "px-1 py-0.5",
+};
+
+const stateClasses: Record<
+    AnriSelectorVariant,
+    Record<SelectionState, string>
+> = {
+    pill: {
+        selected:
+            "bg-primary/10 text-primary forced-colors:bg-[Highlight] forced-colors:text-[HighlightText]",
+        idle: "text-on-background/60 hover:bg-on-background/10 hover:text-on-background focus:bg-on-background/10",
+    },
+    text: {
+        selected: "text-primary font-bold forced-colors:underline",
+        idle: "text-on-background/50 hover:text-on-background/80",
+    },
+};
+
+const select = (value: string | number) => {
+    modelValue.value = value;
+};
 </script>
 
 <style scoped>
@@ -76,5 +97,13 @@ defineEmits<{
 
 .selector-list-move {
     transition: transform 0.3s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .selector-list-enter-active,
+    .selector-list-leave-active,
+    .selector-list-move {
+        transition: none;
+    }
 }
 </style>

@@ -5,10 +5,11 @@
         :value="modelValue"
         :disabled="props.disabled"
         :placeholder="props.placeholder"
-        class="w-full resize-y rounded-xl border-2 font-bold text-on-background outline-none transition-all duration-200 ease-out placeholder:text-on-background/30"
+        class="w-full resize-y rounded-xl border-2 font-bold text-on-background outline-none transition-all motion-reduce:transition-none duration-200 ease-out placeholder:text-on-background/30"
         :class="[
             sizeClasses[props.size],
             stateClasses,
+            props.autoSize ? 'field-sizing-content' : '',
             props.disabled
                 ? 'opacity-50 cursor-not-allowed'
                 : 'cursor-text',
@@ -34,25 +35,27 @@ defineOptions({
 
 const props = withDefaults(
     defineProps<{
-        modelValue?: string;
         variant?: AnriTextareaVariant;
         size?: AnriTextareaSize;
         placeholder?: string;
         disabled?: boolean;
         invalid?: boolean;
+        /** 高度随内容增长，rows 不决定高度，下限用 min-h-*、上限用 max-h-* 限定。 */
+        autoSize?: boolean;
     }>(),
     {
-        modelValue: "",
         variant: "default",
         size: "md",
         placeholder: "",
         disabled: false,
         invalid: false,
+        autoSize: false,
     },
 );
 
+const modelValue = defineModel<string>({ default: "" });
+
 const emit = defineEmits<{
-    (e: "update:modelValue", value: string): void;
     (e: "change", value: string): void;
     (e: "focus", event: FocusEvent): void;
     (e: "blur", event: FocusEvent): void;
@@ -98,13 +101,13 @@ const onCompositionStart = () => {
 const onCompositionEnd = (event: CompositionEvent) => {
     isComposing = false;
     const target = event.target as HTMLTextAreaElement;
-    emit("update:modelValue", target.value);
+    modelValue.value = target.value;
 };
 
 const onInput = (event: Event) => {
     if (isComposing) return;
     const target = event.target as HTMLTextAreaElement;
-    emit("update:modelValue", target.value);
+    modelValue.value = target.value;
 };
 
 const onChange = (event: Event) => {

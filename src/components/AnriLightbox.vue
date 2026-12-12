@@ -6,7 +6,7 @@
         >
             <!-- Close button -->
             <button
-                class="absolute top-4 right-4 sm:top-8 sm:right-8 p-2 rounded-xl border-transparent bg-transparent text-on-background hover:bg-primary/5 hover:text-primary active:bg-primary/10 transition-[background-color,border-color,color,box-shadow] duration-200 ease-out cursor-pointer z-10"
+                class="absolute top-4 right-4 sm:top-8 sm:right-8 p-2 rounded-xl border-transparent bg-transparent text-on-background hover:bg-primary/5 hover:text-primary active:bg-primary/10 transition-[background-color,border-color,color,box-shadow] motion-reduce:transition-none duration-200 ease-out cursor-pointer z-10"
                 :aria-label="text.close"
                 @click.stop="closeViewer"
             >
@@ -16,7 +16,7 @@
             <!-- Prev button -->
             <button
                 v-if="hasPrev"
-                class="absolute left-4 sm:left-8 p-3 rounded-xl border-transparent bg-transparent text-on-background hover:bg-primary/5 hover:text-primary active:bg-primary/10 transition-[background-color,border-color,color,box-shadow] duration-200 ease-out cursor-pointer z-10"
+                class="absolute left-4 sm:left-8 p-3 rounded-xl border-transparent bg-transparent text-on-background hover:bg-primary/5 hover:text-primary active:bg-primary/10 transition-[background-color,border-color,color,box-shadow] motion-reduce:transition-none duration-200 ease-out cursor-pointer z-10"
                 :aria-label="text.prev"
                 @click.stop="prevImage"
             >
@@ -26,7 +26,7 @@
             <!-- Next button -->
             <button
                 v-if="hasNext"
-                class="absolute right-4 sm:right-8 p-3 rounded-xl border-transparent bg-transparent text-on-background hover:bg-primary/5 hover:text-primary active:bg-primary/10 transition-[background-color,border-color,color,box-shadow] duration-200 ease-out cursor-pointer z-10"
+                class="absolute right-4 sm:right-8 p-3 rounded-xl border-transparent bg-transparent text-on-background hover:bg-primary/5 hover:text-primary active:bg-primary/10 transition-[background-color,border-color,color,box-shadow] motion-reduce:transition-none duration-200 ease-out cursor-pointer z-10"
                 :aria-label="text.next"
                 @click.stop="nextImage"
             >
@@ -44,14 +44,37 @@
                 @touchend="handleTouchEnd"
                 @click.stop
             >
-                <Transition
-                    mode="in-out"
-                    enter-active-class="transition-opacity duration-200 ease-out"
-                    enter-from-class="opacity-0"
-                    enter-to-class="opacity-100"
+                <!--
+                    外层盒子固定存在并持有过渡名。视图过渡期间新旧画面必须同名配对，
+                    所以那条路径不经过 Transition，避免新旧两层同时出现。
+                -->
+                <div
+                    class="absolute inset-0"
+                    style="view-transition-name: anri-lightbox-image"
                 >
+                    <Transition
+                        v-if="usesFade"
+                        mode="in-out"
+                        enter-active-class="transition-opacity motion-reduce:transition-none duration-200 ease-out"
+                        enter-from-class="opacity-0"
+                        enter-to-class="opacity-100"
+                    >
+                        <div
+                            v-if="displayedImageSrc"
+                            :key="displayedImageKey"
+                            class="absolute inset-0 flex items-center justify-center"
+                        >
+                            <img
+                                ref="imageRef"
+                                :src="displayedImageSrc"
+                                class="max-w-full max-h-full object-contain select-none will-change-transform rounded-xl"
+                                :style="imageStyle"
+                                draggable="false"
+                            />
+                        </div>
+                    </Transition>
                     <div
-                        v-if="displayedImageSrc"
+                        v-else-if="displayedImageSrc"
                         :key="displayedImageKey"
                         class="absolute inset-0 flex items-center justify-center"
                     >
@@ -63,7 +86,7 @@
                             draggable="false"
                         />
                     </div>
-                </Transition>
+                </div>
             </div>
 
             <!-- Bottom controls: counter + wheel mode toggle -->
@@ -81,27 +104,25 @@
                     class="w-px h-4 bg-on-background/10"
                 ></div>
                 <button
-                    class="p-2 rounded-lg transition-colors duration-200 ease-out cursor-pointer"
+                    class="p-2 rounded-lg transition-colors motion-reduce:transition-none duration-200 ease-out cursor-pointer"
                     :class="
-                        wheelMode === 'zoom'
-                            ? 'bg-primary/10 text-primary'
-                            : 'text-on-background/60 hover:bg-on-background/10 hover:text-on-background'
+                        wheelModeClasses[wheelMode === 'zoom' ? 'active' : 'idle']
                     "
                     :title="text.zoom"
                     :aria-label="text.zoom"
+                    :aria-pressed="wheelMode === 'zoom'"
                     @click.stop="setWheelMode('zoom')"
                 >
                     <MagnifyingGlassPlusIcon class="w-5 h-5" />
                 </button>
                 <button
-                    class="p-2 rounded-lg transition-colors duration-200 ease-out cursor-pointer"
+                    class="p-2 rounded-lg transition-colors motion-reduce:transition-none duration-200 ease-out cursor-pointer"
                     :class="
-                        wheelMode === 'pan'
-                            ? 'bg-primary/10 text-primary'
-                            : 'text-on-background/60 hover:bg-on-background/10 hover:text-on-background'
+                        wheelModeClasses[wheelMode === 'pan' ? 'active' : 'idle']
                     "
                     :title="text.pan"
                     :aria-label="text.pan"
+                    :aria-pressed="wheelMode === 'pan'"
                     @click.stop="setWheelMode('pan')"
                 >
                     <ArrowsUpDownIcon class="w-5 h-5" />
@@ -112,7 +133,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onUnmounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import {
     XMarkIcon,
     ChevronLeftIcon,
@@ -166,6 +187,9 @@ const displayedImageKey = computed(
     () => `${displayedIndex.value}:${displayedImageSrc.value}`,
 );
 
+/* 视图过渡负责切换动画时关闭 Vue 的淡入，避免两套动画叠加。 */
+const usesFade = ref(true);
+
 const scale = ref(1);
 const translateX = ref(0);
 const translateY = ref(0);
@@ -180,13 +204,33 @@ const imageRef = ref<HTMLImageElement | null>(null);
 type WheelMode = "zoom" | "pan";
 const wheelMode = ref<WheelMode>("zoom");
 
+/* 强制色会抹平半透明底色，当前滚轮模式用系统色表达。 */
+const wheelModeClasses: Record<"active" | "idle", string> = {
+    active:
+        "bg-primary/10 text-primary forced-colors:bg-[Highlight] forced-colors:text-[HighlightText]",
+    idle: "text-on-background/60 hover:bg-on-background/10 hover:text-on-background",
+};
+
 // Touch State
 const lastTouchDistance = ref(0);
+
+const reducedMotionQuery =
+    typeof window === "undefined"
+        ? null
+        : window.matchMedia("(prefers-reduced-motion: reduce)");
+const reducedMotion = ref(reducedMotionQuery?.matches ?? false);
+
+const syncReducedMotion = (event: MediaQueryList | MediaQueryListEvent) => {
+    reducedMotion.value = event.matches;
+};
 
 const imageStyle = computed(() => ({
     transform: `translate(${translateX.value}px, ${translateY.value}px) scale(${scale.value})`,
     cursor: isDragging.value ? "grabbing" : "grab",
-    transition: isDragging.value ? "none" : "transform 0.2s ease-out",
+    transition:
+        isDragging.value || reducedMotion.value
+            ? "none"
+            : "transform 0.2s ease-out",
 }));
 
 const resetTransform = () => {
@@ -306,13 +350,48 @@ const preloadAround = (index: number) => {
     }
 };
 
-const commitDisplayedImage = (index: number) => {
+type SwitchDirection = "next" | "prev";
+
+const renderDisplayedImage = (index: number) => {
     displayedIndex.value = index;
     resetTransform();
     if (wheelMode.value === "pan") {
         void applyPanFit();
     }
     preloadAround(index);
+};
+
+/*
+ * 上一张、下一张交给视图过渡做带方向的滑动；引擎不支持或用户要求减弱动效时，
+ * 回退到透明度淡入。
+ */
+const commitDisplayedImage = (index: number, direction?: SwitchDirection) => {
+    if (
+        direction === undefined ||
+        reducedMotion.value ||
+        typeof document === "undefined" ||
+        typeof document.startViewTransition !== "function"
+    ) {
+        usesFade.value = true;
+        renderDisplayedImage(index);
+        return;
+    }
+
+    usesFade.value = false;
+    document.startViewTransition({
+        types: [`anri-lightbox-${direction}`],
+        update: async () => {
+            displayedIndex.value = index;
+            resetTransform();
+            await nextTick();
+            /* 新快照取自新节点，等图片解码完成再捕获，避免截到空白。 */
+            await imageRef.value?.decode().catch(() => undefined);
+            if (wheelMode.value === "pan") {
+                await applyPanFit();
+            }
+            preloadAround(index);
+        },
+    });
 };
 
 const syncDisplayedImage = async (index: number) => {
@@ -324,6 +403,9 @@ const syncDisplayedImage = async (index: number) => {
         preloadAround(nextIndex);
         return;
     }
+
+    const direction: SwitchDirection =
+        nextIndex > displayedIndex.value ? "next" : "prev";
 
     try {
         await preloadImage(src);
@@ -339,7 +421,7 @@ const syncDisplayedImage = async (index: number) => {
         return;
     }
 
-    commitDisplayedImage(nextIndex);
+    commitDisplayedImage(nextIndex, direction);
 };
 
 // Mouse Wheel: 缩放模式下滚轮缩放，滑动模式下滚轮上下平移长图
@@ -424,9 +506,15 @@ useOverlayLayer({
         if (event.key === "ArrowRight") nextImage();
     },
     container: () => contentRef.value,
+    trapFocus: true,
+});
+
+onMounted(() => {
+    reducedMotionQuery?.addEventListener("change", syncReducedMotion);
 });
 
 onUnmounted(() => {
+    reducedMotionQuery?.removeEventListener("change", syncReducedMotion);
     stopDrag();
 });
 
@@ -452,3 +540,109 @@ watch(
     { flush: "sync" },
 );
 </script>
+
+<style>
+/* 视图过渡的伪元素挂在根元素上，scoped 样式选不中，只能写成全局规则。 */
+::view-transition-group(anri-lightbox-image) {
+    animation-duration: 0.2s;
+    animation-timing-function: ease-out;
+}
+
+::view-transition-old(anri-lightbox-image) {
+    animation: anri-lightbox-fade-out 0.2s ease-out both;
+}
+
+::view-transition-new(anri-lightbox-image) {
+    animation: anri-lightbox-fade-in 0.2s ease-out both;
+}
+
+html:active-view-transition-type(anri-lightbox-next)::view-transition-old(anri-lightbox-image) {
+    animation-name: anri-lightbox-exit-left;
+}
+
+html:active-view-transition-type(anri-lightbox-next)::view-transition-new(anri-lightbox-image) {
+    animation-name: anri-lightbox-enter-right;
+}
+
+html:active-view-transition-type(anri-lightbox-prev)::view-transition-old(anri-lightbox-image) {
+    animation-name: anri-lightbox-exit-right;
+}
+
+html:active-view-transition-type(anri-lightbox-prev)::view-transition-new(anri-lightbox-image) {
+    animation-name: anri-lightbox-enter-left;
+}
+
+/* 根快照与页面内容无关，只把时长对齐到 200ms；限定在查看器的过渡类型内，不波及页面自身的视图过渡。 */
+html:active-view-transition-type(anri-lightbox-next)::view-transition-group(root),
+html:active-view-transition-type(anri-lightbox-next)::view-transition-image-pair(root),
+html:active-view-transition-type(anri-lightbox-next)::view-transition-old(root),
+html:active-view-transition-type(anri-lightbox-next)::view-transition-new(root),
+html:active-view-transition-type(anri-lightbox-prev)::view-transition-group(root),
+html:active-view-transition-type(anri-lightbox-prev)::view-transition-image-pair(root),
+html:active-view-transition-type(anri-lightbox-prev)::view-transition-old(root),
+html:active-view-transition-type(anri-lightbox-prev)::view-transition-new(root) {
+    animation-duration: 0.2s;
+}
+
+@keyframes anri-lightbox-fade-out {
+    from {
+        opacity: 1;
+    }
+    to {
+        opacity: 0;
+    }
+}
+
+@keyframes anri-lightbox-fade-in {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes anri-lightbox-exit-left {
+    from {
+        opacity: 1;
+        transform: translateX(0);
+    }
+    to {
+        opacity: 0;
+        transform: translateX(-32px);
+    }
+}
+
+@keyframes anri-lightbox-enter-right {
+    from {
+        opacity: 0;
+        transform: translateX(32px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes anri-lightbox-exit-right {
+    from {
+        opacity: 1;
+        transform: translateX(0);
+    }
+    to {
+        opacity: 0;
+        transform: translateX(32px);
+    }
+}
+
+@keyframes anri-lightbox-enter-left {
+    from {
+        opacity: 0;
+        transform: translateX(-32px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+</style>

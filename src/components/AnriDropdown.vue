@@ -1,5 +1,45 @@
+<template>
+    <div
+        ref="rootRef"
+        class="relative inline-block"
+        :style="anchored ? { anchorName } : undefined"
+        @mouseenter="onMouseEnter"
+        @mouseleave="onMouseLeave"
+    >
+        <slot
+            name="trigger"
+            :open="open"
+            :close="close"
+            :toggle="toggle"
+            :isOpen="isOpen"
+        />
+
+        <div
+            v-if="isOpen && openOnHover"
+            class="absolute top-full left-0 right-0"
+            :class="bridgeHeightClass"
+            aria-hidden="true"
+        ></div>
+
+        <Transition v-bind="transitionClasses">
+            <div
+                v-if="isOpen"
+                ref="panelRef"
+                :class="panelClassList"
+                :popover="anchored ? 'manual' : undefined"
+                :data-placement="anchored ? props.placement : undefined"
+                :data-align="anchored ? props.align : undefined"
+                :style="anchored ? { positionAnchor: anchorName } : undefined"
+                :role="panelRole"
+            >
+                <slot name="menu" :close="close" />
+            </div>
+        </Transition>
+    </div>
+</template>
+
 <script lang="ts" setup>
-import { computed, ref, watch } from "vue";
+import { computed, ref, useId, watch } from "vue";
 import { useClickAway } from "../composables/useClickAway";
 import { useOverlayLayer } from "../composables/useOverlayStack";
 
@@ -118,82 +158,98 @@ useOverlayLayer({
     onEscape: close,
 });
 
+/* 同时支持 position-anchor 与 position-try-fallbacks 的引擎才进顶层，定位交给 CSS。 */
+const anchored =
+    typeof CSS !== "undefined" &&
+    CSS.supports("position-anchor: --anri-dropdown") &&
+    CSS.supports("position-try-fallbacks: flip-block");
+
+/* 锚点名在全文档内必须唯一，多个实例同名时浏览器无法确定定位基准。 */
+const anchorName = `--anri-dropdown-${useId()}`;
+
+/* 节点插入后立即进入顶层：晚于这一帧的话，入场过渡会在 display: none 期间跑完。 */
+watch(
+    panelRef,
+    (panel) => {
+        if (anchored && panel) {
+            panel.showPopover();
+        }
+    },
+    { flush: "post" },
+);
+
 defineExpose({ panel: panelRef });
 
-const ANCHOR_CLASS: Record<Placement, Record<Align, string>> = {
+const POSITION_CLASS: Record<Placement, Record<Align, string>> = {
     bottom: {
-        left: "top-full left-0 origin-top-left",
-        right: "top-full right-0 origin-top-right",
+        left: "top-full left-0",
+        right: "top-full right-0",
     },
     top: {
-        left: "bottom-full left-0 origin-bottom-left",
-        right: "bottom-full right-0 origin-bottom-right",
+        left: "bottom-full left-0",
+        right: "bottom-full right-0",
     },
 };
 
-const panelBaseClass = computed(() =>
-    [
-        "absolute z-50 flex flex-col gap-1 rounded-xl bg-surface p-2 shadow-float backdrop-blur-md",
-        ANCHOR_CLASS[props.placement][props.align],
-        props.offsetClass ||
-            (props.placement === "top" ? "mb-3" : "mt-3"),
-        props.widthClass,
-        props.panelClass,
-    ]
-        .filter(Boolean)
-        .join(" "),
+const ORIGIN_CLASS: Record<Placement, Record<Align, string>> = {
+    bottom: {
+        left: "origin-top-left",
+        right: "origin-top-right",
+    },
+    top: {
+        left: "origin-bottom-left",
+        right: "origin-bottom-right",
+    },
+};
+
+const transitionClasses = computed(() =>
+    props.transition
+        ? {
+              enterActiveClass:
+                  "transition-all motion-reduce:transition-none duration-200 ease-out",
+              enterFromClass: "opacity-0 translate-y-2 scale-95",
+              enterToClass: "opacity-100 translate-y-0 scale-100",
+              leaveActiveClass:
+                  "transition-all motion-reduce:transition-none duration-150 ease-in",
+              leaveFromClass: "opacity-100 translate-y-0 scale-100",
+              leaveToClass: "opacity-0 translate-y-2 scale-95",
+          }
+        : {},
 );
+
+const panelClassList = computed(() => [
+    "flex flex-col gap-1 rounded-xl bg-surface p-2 shadow-float backdrop-blur-md",
+    ORIGIN_CLASS[props.placement][props.align],
+    props.offsetClass || (props.placement === "top" ? "mb-3" : "mt-3"),
+    props.widthClass,
+    props.panelClass,
+    anchored
+        ? "anri-dropdown-panel m-0 overflow-visible text-inherit"
+        : `absolute z-50 ${POSITION_CLASS[props.placement][props.align]}`,
+]);
 </script>
 
-<template>
-    <div
-        ref="rootRef"
-        class="relative inline-block"
-        @mouseenter="onMouseEnter"
-        @mouseleave="onMouseLeave"
-    >
-        <slot
-            name="trigger"
-            :open="open"
-            :close="close"
-            :toggle="toggle"
-            :isOpen="isOpen"
-        />
+<style scoped>
+/* 面板位于顶层，包含块是视口；四个方向的翻转与间距交给锚点定位。 */
+.anri-dropdown-panel {
+    position: fixed;
+    inset: auto;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+}
 
-        <div
-            v-if="isOpen && openOnHover"
-            class="absolute top-full left-0 right-0"
-            :class="bridgeHeightClass"
-            aria-hidden="true"
-        ></div>
+.anri-dropdown-panel[data-placement="bottom"] {
+    top: anchor(bottom);
+}
 
-        <transition
-            v-if="transition"
-            enter-active-class="transition-all duration-150 ease-out"
-            enter-from-class="opacity-0 translate-y-2 scale-95"
-            enter-to-class="opacity-100 translate-y-0 scale-100"
-            leave-active-class="transition-all duration-100 ease-in"
-            leave-from-class="opacity-100 translate-y-0 scale-100"
-            leave-to-class="opacity-0 translate-y-2 scale-95"
-        >
-            <div
-                v-if="isOpen"
-                ref="panelRef"
-                :class="panelBaseClass"
-                :role="panelRole"
-            >
-                <slot name="menu" :close="close" />
-            </div>
-        </transition>
+.anri-dropdown-panel[data-placement="top"] {
+    bottom: anchor(top);
+}
 
-        <div
-            v-else
-            v-if="isOpen"
-            ref="panelRef"
-            :class="panelBaseClass"
-            :role="panelRole"
-        >
-            <slot name="menu" :close="close" />
-        </div>
-    </div>
-</template>
+.anri-dropdown-panel[data-align="right"] {
+    right: anchor(right);
+}
+
+.anri-dropdown-panel[data-align="left"] {
+    left: anchor(left);
+}
+</style>

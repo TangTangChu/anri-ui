@@ -25,7 +25,7 @@
             ref="imgRef"
             :key="retryKey"
             :src="safeSrc"
-            class="transition-opacity duration-200 ease-out rounded-[inherit]"
+            class="transition-opacity motion-reduce:transition-none duration-200 ease-out rounded-[inherit]"
             :class="[
                 imgClass,
                 {

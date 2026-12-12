@@ -1,6 +1,6 @@
 <template>
     <nav
-        class="my-8 flex items-center justify-center gap-2"
+        class="my-8 flex items-center justify-center gap-2 @container"
         :aria-label="text.nav"
     >
         <AnriButton
@@ -16,39 +16,43 @@
             </template>
         </AnriButton>
 
-        <div v-if="layout === 'default'" class="flex items-center gap-1">
-            <template
-                v-for="(page, index) in displayPages"
-                :key="`${page}-${index}`"
+        <template v-if="layout === 'default'">
+            <div
+                v-for="range in pageRanges"
+                :key="range.name"
+                class="items-center gap-1"
+                :class="range.visibility"
             >
-                <span
-                    v-if="page === 'ellipsis'"
-                    class="px-1 text-sm text-on-background/45 w-6 text-center select-none"
-                    aria-hidden="true"
+                <template
+                    v-for="(page, index) in pageWindow(range.max)"
+                    :key="`${page}-${index}`"
                 >
-                    …
-                </span>
-                <AnriButton
-                    v-else
-                    :variant="page === currentPage ? 'primary' : 'ghost'"
-                    size="sm"
-                    :disabled="loading"
-                    class="min-w-9"
-                    :aria-current="page === currentPage ? 'page' : undefined"
-                    :aria-label="text.page(page)"
-                    @click="onPageChange(page)"
-                >
-                    {{ page }}
-                </AnriButton>
-            </template>
-        </div>
+                    <span
+                        v-if="page === 'ellipsis'"
+                        class="px-1 text-sm text-on-background/45 w-6 text-center select-none"
+                        aria-hidden="true"
+                    >
+                        …
+                    </span>
+                    <AnriButton
+                        v-else
+                        :variant="page === currentPage ? 'primary' : 'ghost'"
+                        size="sm"
+                        :disabled="loading"
+                        class="min-w-9 forced-colors:outline-offset-2 forced-colors:outline-2 forced-colors:outline-[Highlight]"
+                        :aria-current="page === currentPage ? 'page' : undefined"
+                        :aria-label="text.page(page)"
+                        @click="onPageChange(page)"
+                    >
+                        {{ page }}
+                    </AnriButton>
+                </template>
+            </div>
+        </template>
 
         <div
-            v-else-if="
-                layout === 'compact' ||
-                (layout === 'default' && useNarrowLayout)
-            "
-            class="flex items-center gap-1 mx-2"
+            class="mx-2 items-center gap-1"
+            :class="layout === 'compact' ? 'flex' : 'hidden @max-[400px]:flex'"
         >
             <input
                 type="number"
@@ -57,7 +61,7 @@
                 @blur="handleInputPageChange"
                 min="1"
                 :max="totalPages"
-                class="w-12 h-9 text-center text-sm font-semibold rounded-xl bg-transparent text-on-background hover:bg-primary/5 hover:text-primary focus:bg-primary/5 focus:text-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all duration-200"
+                class="w-12 h-9 text-center text-sm font-semibold rounded-xl bg-transparent text-on-background hover:bg-primary/5 hover:text-primary focus:bg-primary/5 focus:text-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all motion-reduce:transition-none duration-200 ease-out"
                 :aria-label="text.nav"
             />
             <span class="text-sm font-semibold text-on-background/50 px-1"
@@ -86,7 +90,7 @@
 
 <script setup lang="ts">
 import { ChevronLeftIcon, ChevronRightIcon } from "@heroicons/vue/24/outline";
-import { computed, onMounted, onUnmounted, ref } from "vue";
+import { computed } from "vue";
 import AnriButton from "./AnriButton.vue";
 import { useAnriLabels } from "../composables/useAnriLabels";
 import type { AnriPaginationLabels } from "../types";
@@ -126,53 +130,32 @@ const emit = defineEmits<{
     (e: "page-change", page: number): void;
 }>();
 
-// 设置两个断点：小于 640px 时调整省略策略，小于 400px 时降级为数字输入。
-const MOBILE_QUERY = "(max-width: 639px)";
-const NARROW_QUERY = "(max-width: 399px)";
+/*
+ * 两档省略策略同时存在于 DOM，由容器宽度决定显示哪一档：组件自身宽度不足 640px
+ * 时收窄省略，不足 400px 时降级为数字输入。容器查询要求根元素保持块级宽度。
+ */
+const pageRanges = computed(() => [
+    {
+        name: "wide",
+        max: props.maxVisiblePages,
+        visibility: "hidden @min-[640px]:flex",
+    },
+    {
+        name: "narrow",
+        max: 5,
+        visibility: "flex @min-[640px]:hidden @max-[400px]:hidden",
+    },
+]);
 
-// 首帧按窄屏渲染，挂载后根据实际视口校正。
-const isMobile = ref(true);
-const isNarrow = ref(true);
-
-let mobileQuery: MediaQueryList | null = null;
-let narrowQuery: MediaQueryList | null = null;
-
-const useNarrowLayout = computed(() => {
-    if (props.layout === "compact") return true;
-    return isNarrow.value;
-});
-
-const syncMediaQueries = (): void => {
-    isMobile.value = mobileQuery?.matches ?? true;
-    isNarrow.value = narrowQuery?.matches ?? true;
-};
-
-onMounted(() => {
-    mobileQuery = window.matchMedia(MOBILE_QUERY);
-    narrowQuery = window.matchMedia(NARROW_QUERY);
-    syncMediaQueries();
-    mobileQuery.addEventListener("change", syncMediaQueries);
-    narrowQuery.addEventListener("change", syncMediaQueries);
-});
-
-onUnmounted(() => {
-    mobileQuery?.removeEventListener("change", syncMediaQueries);
-    narrowQuery?.removeEventListener("change", syncMediaQueries);
-    mobileQuery = null;
-    narrowQuery = null;
-});
-
-const displayPages = computed((): Array<number | "ellipsis"> => {
+const pageWindow = (max: number): Array<number | "ellipsis"> => {
     const total = props.totalPages;
     const current = props.currentPage;
-
-    // 动态调整显示策略：优先填满可用空间，再考虑省略
-    const max = isMobile.value ? 5 : props.maxVisiblePages;
 
     if (total <= max) {
         return Array.from({ length: total }, (_, index) => index + 1);
     }
 
+    // 动态调整显示策略：优先填满可用空间，再考虑省略
     const pages: Array<number | "ellipsis"> = [];
     const sideCount = Math.floor((max - 3) / 2);
     let start = current - sideCount;
@@ -213,7 +196,7 @@ const displayPages = computed((): Array<number | "ellipsis"> => {
     pages.push(total);
 
     return pages;
-});
+};
 
 const onPageChange = (page: number): void => {
     if (page === props.currentPage || page < 1 || page > props.totalPages) {

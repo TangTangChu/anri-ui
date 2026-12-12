@@ -78,7 +78,7 @@ const props = withDefaults(
 const slots = useSlots();
 
 const baseClass =
-    "inline-flex min-w-0 items-center justify-center rounded-xl border font-semibold whitespace-nowrap align-middle select-none transition-[background-color,border-color,color,box-shadow] duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20";
+    "inline-flex min-w-0 items-center justify-center rounded-xl border font-semibold whitespace-nowrap align-middle select-none transition-[background-color,border-color,color,box-shadow] motion-reduce:transition-none duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20";
 
 const sizeClasses: Record<AnriButtonSize, string> = {
     sm: "min-h-9 gap-2 px-4 text-sm",

@@ -77,7 +77,8 @@ anri-ui 是一套 Vue 3 组件库，提供以 Anri 为前缀的通用 UI 组件�
 
 - 所有颜色切换统一通过 `transition-colors`（或 `transition-all`）`duration-200 ease-out` 控制；
 - 悬浮反馈只允许轻微的背景色过渡与文字提亮（如 `hover:bg-primary/5`、`group-hover:text-primary`），禁止悬浮上浮（translate-y）、放大（scale）与弹跳（bounce）；
-- 弹层入退场使用非对称时序：入场为 `duration-200 ease-out` 配合 `scale-95 opacity-0` 过渡到 `scale-100 opacity-100`，退场压缩为 `duration-150 ease-in`。
+- 弹层入退场使用非对称时序：入场为 `duration-200 ease-out` 配合 `scale-95 opacity-0` 过渡到 `scale-100 opacity-100`，退场压缩为 `duration-150 ease-in`；
+- 每个 `transition-*` 工具类都紧跟 `motion-reduce:transition-none`，样式表里的过渡与动画在 `prefers-reduced-motion: reduce` 下改为无动画；只有 Spinner 与不定态 Progress 这类表示「正在加载」的循环动画保留，降为慢速线性。
 
 其他：
 

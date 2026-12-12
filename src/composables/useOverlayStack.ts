@@ -9,11 +9,17 @@ export interface OverlayLayerOptions {
     onKeydown?: (event: KeyboardEvent) => void;
     /** 弹层容器：焦点导航与手柄输入默认限制在该范围内。 */
     container?: () => HTMLElement | null;
+    /** 栈顶收到 Tab 时在 container 内首尾循环，需要同时提供 container。 */
+    trapFocus?: boolean;
 }
 
 interface OverlayLayer extends OverlayLayerOptions {
     id: number;
 }
+
+/* Dialog 的焦点循环与手柄的空间选点共用这一份定义。 */
+export const FOCUSABLE_SELECTOR =
+    'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 let nextLayerId = 1;
 const layers: OverlayLayer[] = [];
@@ -45,15 +51,59 @@ export const dismissTopLayer = (): boolean => {
 };
 
 /*
+ * 原生 modal 只保证焦点不落到页面背景，Tab 移到末尾仍会离开页面去浏览器界面；
+ * ARIA 对话框模式要求在容器内首尾循环。
+ */
+const trapTab = (event: KeyboardEvent, container: HTMLElement | null): void => {
+    if (container === null) return;
+
+    const focusables = Array.from(
+        container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+    );
+    if (focusables.length === 0) {
+        event.preventDefault();
+        container.focus();
+        return;
+    }
+
+    const first = focusables[0]!;
+    const last = focusables[focusables.length - 1]!;
+    const active = document.activeElement as HTMLElement | null;
+    const inside = active !== null && container.contains(active);
+
+    if (
+        event.shiftKey &&
+        (!inside || active === first || active === container)
+    ) {
+        event.preventDefault();
+        last.focus();
+    } else if (
+        !event.shiftKey &&
+        (!inside || active === last || active === container)
+    ) {
+        event.preventDefault();
+        first.focus();
+    }
+};
+
+/*
  * 按键只交给最后打开的那一层：Dialog 里开 Dropdown 时，Esc 先关 Dropdown，
  * 再按一次才关闭 Dialog；层外的 Dialog 不会收到这次按键。
+ * 必须阻止 Esc 的默认行为，否则同一次按键还会触发原生 <dialog> 的 cancel，
+ * 在层栈之外再关一层。
  */
 const onDocumentKeydown = (event: KeyboardEvent): void => {
     const layer = activeLayer();
     if (!layer) return;
 
     if (event.key === "Escape") {
+        event.preventDefault();
         layer.onEscape();
+        return;
+    }
+
+    if (layer.trapFocus && event.key === "Tab") {
+        trapTab(event, layer.container?.() ?? null);
         return;
     }
 

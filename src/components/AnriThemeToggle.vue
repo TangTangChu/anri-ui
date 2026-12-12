@@ -39,7 +39,7 @@ defineEmits<{
 @reference "tailwindcss";
 
 .theme-toggle-button {
-    @apply flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors duration-200;
+    @apply flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors motion-reduce:transition-none duration-200;
     @apply text-(--primary) opacity-100;
     @apply hover:bg-(--primary)/5;
 }

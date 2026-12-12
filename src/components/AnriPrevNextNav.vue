@@ -8,17 +8,17 @@
             <RouterLink
                 v-if="prev"
                 :to="prev.to"
-                class="group flex flex-col justify-center gap-2 rounded-xl border border-on-surface/5 p-5 transition-all duration-300 ease-out hover:border-primary/20"
+                class="group flex flex-col justify-center gap-2 rounded-xl border border-on-surface/5 p-5 transition-all motion-reduce:transition-none duration-300 ease-out hover:border-primary/20"
                 :aria-label="`${text.prev}: ${prev.title}`"
             >
                 <div
-                    class="flex items-center gap-1.5 text-xs font-bold tracking-wider text-on-surface/40 uppercase transition-colors group-hover:text-primary/60"
+                    class="flex items-center gap-1.5 text-xs font-bold tracking-wider text-on-surface/40 uppercase transition-colors motion-reduce:transition-none group-hover:text-primary/60"
                 >
                     <ChevronLeftIcon class="h-4 w-4" aria-hidden="true" />
                     <span>{{ text.prev }}</span>
                 </div>
                 <div
-                    class="line-clamp-2 text-base font-semibold text-on-surface/80 transition-colors group-hover:text-primary"
+                    class="line-clamp-2 text-base font-semibold text-on-surface/80 transition-colors motion-reduce:transition-none group-hover:text-primary"
                 >
                     {{ prev.title }}
                 </div>
@@ -27,18 +27,18 @@
             <RouterLink
                 v-if="next"
                 :to="next.to"
-                class="group flex flex-col justify-center gap-2 rounded-xl border border-on-surface/5 p-5 text-right transition-all duration-300 ease-out hover:border-primary/20"
+                class="group flex flex-col justify-center gap-2 rounded-xl border border-on-surface/5 p-5 text-right transition-all motion-reduce:transition-none duration-300 ease-out hover:border-primary/20"
                 :class="!prev ? 'sm:col-start-2' : ''"
                 :aria-label="`${text.next}: ${next.title}`"
             >
                 <div
-                    class="flex items-center justify-end gap-1.5 text-xs font-bold tracking-wider text-on-surface/40 uppercase transition-colors group-hover:text-primary/60"
+                    class="flex items-center justify-end gap-1.5 text-xs font-bold tracking-wider text-on-surface/40 uppercase transition-colors motion-reduce:transition-none group-hover:text-primary/60"
                 >
                     <span>{{ text.next }}</span>
                     <ChevronRightIcon class="h-4 w-4" aria-hidden="true" />
                 </div>
                 <div
-                    class="line-clamp-2 text-base font-semibold text-on-surface/80 transition-colors group-hover:text-primary"
+                    class="line-clamp-2 text-base font-semibold text-on-surface/80 transition-colors motion-reduce:transition-none group-hover:text-primary"
                 >
                     {{ next.title }}
                 </div>

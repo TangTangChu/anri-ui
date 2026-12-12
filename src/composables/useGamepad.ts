@@ -1,6 +1,10 @@
 import { onMounted, onUnmounted, ref } from "vue";
 import type { Ref } from "vue";
-import { dismissTopLayer, topLayerContainer } from "./useOverlayStack";
+import {
+    dismissTopLayer,
+    FOCUSABLE_SELECTOR,
+    topLayerContainer,
+} from "./useOverlayStack";
 
 export type GamepadAction =
     | "up"
@@ -26,13 +30,9 @@ export interface GamepadNavigation {
     connected: Ref<boolean>;
     /** 当前手柄 id，未接入时为 null。 */
     gamepadId: Ref<string | null>;
-    /** 停止轮询。 */
+    /** 停止轮询并移除接入监听。 */
     stop: () => void;
 }
-
-/* 与 Dialog 的焦点陷阱使用同一份可聚焦元素定义。 */
-const FOCUSABLE_SELECTOR =
-    'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /* 这些容器里的方向键按 DOM 顺序移动，不做空间计算。 */
 const LINEAR_GROUP_SELECTOR =
@@ -163,7 +163,7 @@ const goBack = (): void => {
 
 /**
  * 手柄输入：方向键与左摇杆移动焦点，A 触发当前元素，B 关闭最上层弹层。
- * 轮询使用 requestAnimationFrame，多手柄时只取第一个已接入的。
+ * 轮询使用 requestAnimationFrame，只在至少接入一个手柄时运行，多手柄时只取第一个。
  */
 export const useGamepadNavigation = (
     options: GamepadNavigationOptions = {},
@@ -241,54 +241,80 @@ export const useGamepadNavigation = (
         if (!running) return;
 
         const pad = firstConnectedPad();
-        connected.value = pad !== null;
-        gamepadId.value = pad?.id ?? null;
 
-        if (pad !== null) {
-            const active = readHeldActions(pad);
+        if (pad === null) {
+            halt();
+            return;
+        }
 
-            for (const action of active) {
-                const entry = held.get(action);
-                const isDirection =
-                    action === "up" ||
-                    action === "down" ||
-                    action === "left" ||
-                    action === "right";
+        connected.value = true;
+        gamepadId.value = pad.id;
 
-                if (entry === undefined) {
-                    held.set(action, { since: now, firedAt: now });
-                    fire(action, pad);
-                    continue;
-                }
+        const active = readHeldActions(pad);
 
-                if (!isDirection) continue;
+        for (const action of active) {
+            const entry = held.get(action);
+            const isDirection =
+                action === "up" ||
+                action === "down" ||
+                action === "left" ||
+                action === "right";
 
-                const delay =
-                    now - entry.since < repeatDelay
-                        ? repeatDelay
-                        : repeatInterval;
-
-                if (now - entry.firedAt >= delay) {
-                    entry.firedAt = now;
-                    fire(action, pad);
-                }
+            if (entry === undefined) {
+                held.set(action, { since: now, firedAt: now });
+                fire(action, pad);
+                continue;
             }
 
-            for (const action of held.keys()) {
-                if (!active.includes(action)) held.delete(action);
+            if (!isDirection) continue;
+
+            const delay =
+                now - entry.since < repeatDelay ? repeatDelay : repeatInterval;
+
+            if (now - entry.firedAt >= delay) {
+                entry.firedAt = now;
+                fire(action, pad);
             }
+        }
+
+        for (const action of held.keys()) {
+            if (!active.includes(action)) held.delete(action);
         }
 
         frame = requestAnimationFrame(tick);
     };
 
-    const stop = (): void => {
-        running = false;
-        if (frame !== 0) cancelAnimationFrame(frame);
-        frame = 0;
+    const release = (): void => {
         held.clear();
         connected.value = false;
         gamepadId.value = null;
+    };
+
+    /* 只停循环、保留监听：手柄重新接入时靠接入事件再次启动。 */
+    const halt = (): void => {
+        running = false;
+        if (frame !== 0) cancelAnimationFrame(frame);
+        frame = 0;
+        release();
+    };
+
+    const stop = (): void => {
+        halt();
+        window.removeEventListener("gamepadconnected", onGamepadConnected);
+        window.removeEventListener("gamepaddisconnected", onGamepadDisconnected);
+    };
+
+    /* 轮询只在至少接入一个手柄时运行：接入事件启动，全部断开后停止。 */
+    const onGamepadConnected = (): void => {
+        if (running) return;
+        running = true;
+        frame = requestAnimationFrame(tick);
+    };
+
+    const onGamepadDisconnected = (): void => {
+        if (firstConnectedPad() === null) {
+            halt();
+        }
     };
 
     onMounted(() => {
@@ -298,8 +324,14 @@ export const useGamepadNavigation = (
         ) {
             return;
         }
-        running = true;
-        frame = requestAnimationFrame(tick);
+
+        window.addEventListener("gamepadconnected", onGamepadConnected);
+        window.addEventListener("gamepaddisconnected", onGamepadDisconnected);
+
+        /* 手柄在本页面已有过输入时不会再触发接入事件，挂载时直接检查一次。 */
+        if (firstConnectedPad() !== null) {
+            onGamepadConnected();
+        }
     });
 
     onUnmounted(stop);

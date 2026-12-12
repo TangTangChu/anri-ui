@@ -20,16 +20,16 @@
                 @change="onChange(option.value)"
             />
             <span
-                class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full transition-colors duration-200 peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-primary/20"
+                class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full transition-colors motion-reduce:transition-none duration-200 peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-primary/20 forced-colors:outline-2 forced-colors:outline-[CanvasText]"
                 :class="
                     modelValue === option.value
-                        ? 'bg-primary/10 group-hover:bg-primary/15'
-                        : 'bg-on-background/10 group-hover:bg-on-background/15'
+                        ? 'bg-primary/10 group-hover:bg-primary/15 forced-colors:bg-[Highlight]'
+                        : 'bg-on-background/10 group-hover:bg-on-background/15 forced-colors:bg-[Canvas]'
                 "
             >
                 <span
                     v-if="modelValue === option.value"
-                    class="h-2.5 w-2.5 rounded-full bg-primary"
+                    class="h-2.5 w-2.5 rounded-full bg-primary forced-colors:bg-[HighlightText]"
                 />
             </span>
             <span class="min-w-0 text-on-background">{{ option.label }}</span>

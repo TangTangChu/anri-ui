@@ -1,14 +1,14 @@
 <template>
-    <AnriOverlay v-model="modelValue">
+    <AnriOverlay v-model="modelValue" :labelled-by="labelledBy">
         <div
             class="flex items-center justify-center p-4 sm:p-6 w-full h-full"
             @mousedown.self="handleBackdropClick"
         >
             <Transition
-                enter-active-class="transition-all duration-200 ease-out"
+                enter-active-class="transition-all motion-reduce:transition-none duration-200 ease-out"
                 enter-from-class="scale-95 opacity-0"
                 enter-to-class="scale-100 opacity-100"
-                leave-active-class="transition-all duration-150 ease-in"
+                leave-active-class="transition-all motion-reduce:transition-none duration-150 ease-in"
                 leave-from-class="scale-100 opacity-100"
                 leave-to-class="scale-95 opacity-0"
                 appear
@@ -18,15 +18,12 @@
                     ref="dialogRef"
                     class="relative w-full max-h-[calc(100vh-2rem)] sm:max-h-[calc(100vh-3rem)] bg-surface/90 backdrop-blur-md rounded-2xl overflow-hidden shadow-float text-on-background flex flex-col outline-none"
                     :class="[maxWidthClass]"
-                    role="dialog"
-                    aria-modal="true"
-                    :aria-labelledby="labelledBy"
                     tabindex="-1"
                 >
                     <button
                         v-if="showCloseButton"
                         type="button"
-                        class="absolute top-4 right-4 z-10 p-2 rounded-xl text-on-background/50 hover:bg-on-background/5 hover:text-on-background transition-all duration-200 ease-out"
+                        class="absolute top-4 right-4 z-10 p-2 rounded-xl text-on-background/50 hover:bg-on-background/5 hover:text-on-background transition-all motion-reduce:transition-none duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-background/5"
                         :aria-label="closeText"
                         @click="close"
                     >
@@ -106,7 +103,6 @@ const maxWidthClass = computed(() => {
 });
 
 const dialogRef = ref<HTMLDivElement | null>(null);
-let previouslyFocused: HTMLElement | null = null;
 
 const close = () => {
     modelValue.value = false;
@@ -119,65 +115,17 @@ const handleBackdropClick = () => {
     }
 };
 
-// 焦点陷阱：Tab 在对话框内部首尾循环；焦点移出时拉回。
-const FOCUSABLE_SELECTOR =
-    'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
-/* 只有栈顶弹层会收到按键，嵌套时外层的 Tab 循环不会干扰内层的焦点。 */
-const trapTab = (event: KeyboardEvent) => {
-    if (event.key !== "Tab") return;
-    const dialog = dialogRef.value;
-    if (!dialog) return;
-
-    const focusables = Array.from(
-        dialog.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
-    );
-    if (focusables.length === 0) {
-        event.preventDefault();
-        dialog.focus();
-        return;
-    }
-
-    const first = focusables[0]!;
-    const last = focusables[focusables.length - 1]!;
-    const active = document.activeElement as HTMLElement | null;
-    const inside = active !== null && dialog.contains(active);
-
-    if (
-        event.shiftKey &&
-        (!inside || active === first || active === dialog)
-    ) {
-        event.preventDefault();
-        last.focus();
-    } else if (
-        !event.shiftKey &&
-        (!inside || active === last || active === dialog)
-    ) {
-        event.preventDefault();
-        first.focus();
-    }
-};
-
 useOverlayLayer({
     active: () => modelValue.value,
     onEscape: close,
-    onKeydown: trapTab,
     container: () => dialogRef.value,
+    trapFocus: true,
 });
 
-watch(
-    modelValue,
-    (isOpen) => {
-        if (typeof document === "undefined") return;
-        if (isOpen) {
-            previouslyFocused = document.activeElement as HTMLElement | null;
-            nextTick(() => {
-                dialogRef.value?.focus();
-            });
-        } else {
-            previouslyFocused?.focus();
-            previouslyFocused = null;
-        }
-    },
-);
+watch(modelValue, (isOpen) => {
+    if (!isOpen) return;
+    nextTick(() => {
+        dialogRef.value?.focus();
+    });
+});
 </script>

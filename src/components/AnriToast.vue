@@ -1,16 +1,16 @@
 <template>
-    <Teleport to="body">
+    <Teleport :to="topModalDialog ?? 'body'">
         <div
             class="pointer-events-none fixed inset-x-0 bottom-0 z-[110] flex max-h-[calc(100dvh-2rem)] flex-col items-center gap-2 overflow-y-auto overscroll-contain px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
         >
             <TransitionGroup
-                enter-active-class="transition-all duration-200 ease-out"
+                enter-active-class="transition-all motion-reduce:transition-none duration-200 ease-out"
                 enter-from-class="translate-y-2 scale-95 opacity-0"
                 enter-to-class="translate-y-0 scale-100 opacity-100"
-                leave-active-class="transition-all duration-150 ease-in"
+                leave-active-class="transition-all motion-reduce:transition-none duration-150 ease-in"
                 leave-from-class="scale-100 opacity-100"
                 leave-to-class="scale-95 opacity-0"
-                move-class="transition-all duration-200 ease-out"
+                move-class="transition-all motion-reduce:transition-none duration-200 ease-out"
             >
                 <div
                     v-for="toast in toasts"
@@ -31,7 +31,7 @@
                     <span class="min-w-0 break-words">{{ toast.message }}</span>
                     <button
                         type="button"
-                        class="-mr-1 ml-1 shrink-0 cursor-pointer rounded-lg p-2 text-on-background/40 transition-colors duration-200 ease-out hover:bg-on-background/5 hover:text-on-background/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-background/5"
+                        class="-mr-1 ml-1 shrink-0 cursor-pointer rounded-lg p-2 text-on-background/40 transition-colors motion-reduce:transition-none duration-200 ease-out hover:bg-on-background/5 hover:text-on-background/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-background/5"
                         :aria-label="closeText"
                         @click="dismissToast(toast.id)"
                     >
@@ -55,6 +55,7 @@ import {
     XMarkIcon,
 } from "@heroicons/vue/24/outline";
 import { useAnriLabels } from "../composables/useAnriLabels";
+import { topModalDialog } from "../composables/useModalDialog";
 import { useToast } from "../composables/useToast";
 import type { AnriToastType } from "../types";
 

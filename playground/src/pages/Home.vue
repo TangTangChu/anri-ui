@@ -303,6 +303,12 @@ const toggleMore = (): void => {
                         variant="filled"
                         placeholder="filled 变体,介绍一下自己..."
                     />
+                    <AnriTextarea
+                        v-model="bio"
+                        auto-size
+                        class="min-h-24"
+                        placeholder="auto-size,内容越多越高..."
+                    />
                     <AnriTextarea placeholder="禁用状态" disabled />
                 </div>
             </div>
@@ -487,6 +493,31 @@ const toggleMore = (): void => {
                     <p class="mt-2 text-on-background/60">
                         组件包含焦点陷阱，并支持 Esc 和点击遮罩关闭。
                     </p>
+                    <div class="mt-4 flex flex-wrap items-center gap-3">
+                        <AnriSelect
+                            :model-value="selectValue"
+                            :options="selectOptions"
+                            @update:model-value="selectValue = String($event)"
+                        >
+                            <template #trigger="{ toggle }">
+                                <AnriButton variant="soft" @click="toggle">
+                                    {{ selectValue }}
+                                </AnriButton>
+                            </template>
+                        </AnriSelect>
+                        <AnriTooltip content="对话框内的提示">
+                            <AnriButton variant="ghost">悬停查看</AnriButton>
+                        </AnriTooltip>
+                        <AnriButton
+                            variant="soft"
+                            @click="showToast('info', '对话框之上的消息')"
+                        >
+                            弹出消息
+                        </AnriButton>
+                        <AnriButton variant="soft" @click="showDrawer = true">
+                            打开抽屉
+                        </AnriButton>
+                    </div>
                 </div>
                 <template #footer="{ close }">
                     <AnriButton variant="soft" @click="close">
@@ -496,7 +527,7 @@ const toggleMore = (): void => {
                 </template>
             </AnriDialog>
 
-            <AnriDrawer v-model:show="showDrawer" title="Drawer">
+            <AnriDrawer v-model="showDrawer" title="Drawer">
                 <div class="space-y-3">
                     <p class="text-sm text-on-background/60">
                         从底部滑入的抽屉，不依赖特定屏幕断点。

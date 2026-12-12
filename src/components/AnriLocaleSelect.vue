@@ -8,7 +8,7 @@
     >
         <template #trigger="{ toggle, isOpen }">
             <button
-                class="p-2 rounded-lg text-on-background/70 hover:bg-primary/5 hover:text-primary transition-colors flex items-center justify-center gap-1"
+                class="p-2 rounded-lg text-on-background/70 hover:bg-primary/5 hover:text-primary transition-colors motion-reduce:transition-none flex items-center justify-center gap-1"
                 :class="{ 'bg-primary/5 text-primary': isOpen }"
                 :title="labelText"
                 :aria-label="labelText"
@@ -33,7 +33,6 @@ import type { AnriLocaleOption } from "../types";
 const props = withDefaults(
     defineProps<{
         locales: AnriLocaleOption[];
-        modelValue: string;
         showText?: boolean;
         label?: string;
     }>(),
@@ -41,6 +40,8 @@ const props = withDefaults(
         showText: false,
     },
 );
+
+const modelValue = defineModel<string>({ required: true });
 
 const injectedLabels = useAnriLabels();
 
@@ -51,10 +52,6 @@ const labelText = computed(
         "Switch language",
 );
 
-const emit = defineEmits<{
-    (e: "update:modelValue", value: string): void;
-}>();
-
 const localeOptions = computed(() =>
     props.locales.map(({ code, name }) => ({
         value: code,
@@ -63,10 +60,12 @@ const localeOptions = computed(() =>
 );
 
 const currentLocaleName = computed(
-    () => props.locales.find((item) => item.code === props.modelValue)?.name ?? "",
+    () =>
+        props.locales.find((item) => item.code === modelValue.value)?.name ??
+        "",
 );
 
 const switchLocale = (code: string | number): void => {
-    emit("update:modelValue", String(code));
+    modelValue.value = String(code);
 };
 </script>

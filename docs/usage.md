@@ -27,7 +27,7 @@ import { AnriButton, AnriDialog } from "anri-ui";
 
 `AnriUI` 为图片查看器（`AnriLightbox` / `useImageViewer`）与消息提示（`AnriToast` / `useToast`）注入应用级状态。状态按 Vue 应用隔离；SSR 下按请求隔离。
 
-消息容器由 `AnriUI` 在首条消息出现时挂载到 `body`，模板里不需要再放 `<AnriToast />`。
+消息容器由 `AnriUI` 在首条消息出现时挂载到 `body`，模板里不需要再放 `<AnriToast />`；模态对话框打开期间，容器挂载到最上层的对话框内。
 
 包安装到 `node_modules` 后，Vite 默认会预构建依赖。需要在配置中排除该包：
 
@@ -76,7 +76,7 @@ module 负责以下配置：
 
 `primary`、`on-primary`、`secondary`、`background`、`on-background`、`surface`、`on-surface`、`surface-container`、`success`、`warning`、`warning-container`、`error`
 
-使用方需要在 `:root` 和 `.dark` 中定义这些变量：
+需要替换默认值时，在 `:root` 和 `.dark` 中定义这些变量：
 
 ```css
 @import "tailwindcss";
@@ -112,17 +112,23 @@ module 负责以下配置：
 }
 ```
 
-包内的 `styles/theme.css` 提供 `@theme` 映射和 `@source "../src/components"`，应用只负责提供变量值。
+包内的 `styles/theme.css` 提供 `@theme` 映射和 `@source "../src/components"`。默认值通过 `light-dark()` 同时携带明暗两套取值，并跟随生效的 `color-scheme`：根元素为 `light`，`.dark` 下为 `dark`，滚动条与表单控件等原生界面随之切换。所以只切换 `.dark`、不定义任何变量的应用也能得到完整的暗色默认值。这两条 `color-scheme` 声明位于 `@layer base`，应用在未分层的样式里写自己的 `color-scheme` 即可覆盖。
 
 `warning` 与 `warning-container` 是同一提示色的两级：`AnriAlert` 的 warn 背景色为 `--warning-container`，图标与文字色为 `--warning`。背景色在明暗两种模式下通常一致，只写在 `:root` 即可；暗色需要不同取值时再于 `.dark` 覆盖。
 
-浮动层（Dialog、Tooltip、Toast、Dropdown）只有一档阴影 `shadow-float`（`0 2px 16px 0 rgba(113, 93, 84, 0.06)`），覆盖 `--shadow-float` 即可整体替换。`AnriOverlay` 的 `z-index` 接受任意数值，直接写到内联 style，不受 Tailwind 类名限制。
+浮动层（Dialog、Tooltip、Toast、Dropdown）只有一档阴影 `shadow-float`（`0 2px 16px 0 rgba(113, 93, 84, 0.06)`），覆盖 `--shadow-float` 即可整体替换。`AnriDialog`、`AnriDrawer`、`AnriLightbox` 共用的 `AnriOverlay` 是原生 `<dialog>`，打开时进入浏览器顶层，层级只取决于打开顺序，不需要也不接受 `z-index`。
 
 若 Tailwind 未扫描到包内组件，可在应用的 CSS 中补充：
 
 ```css
 @source "../../node_modules/anri-ui/src/components";
 ```
+
+## 减弱动效与强制色
+
+系统开启「减弱动效」后，组件的过渡与弹层入退场动画全部关闭；Spinner 与不定态的 `AnriProgress` 保留循环动画，改为慢速线性。
+
+系统开启「强制色」（如 Windows 高对比度主题）后，ring 被移除，非系统色的背景被替换，组件改用系统色表达状态：勾选、选中、开关开启与进度条填充为 `Highlight`，未勾选与开关关闭的底色为 `Canvas`，键盘焦点统一显示为 `Highlight` 描边。
 
 ## 文案
 
@@ -234,6 +240,8 @@ useOverlayLayer({
 
 Dialog、Drawer、Lightbox、Dropdown 已经内置。自定义浮层接入后即可获得「Esc 只关闭最上面一层」的行为。
 
+传入 `trapFocus: true` 后，栈顶的 Tab 会在 `container` 内首尾循环，焦点不会离开页面去浏览器界面；需要同时提供 `container`。Dialog、Drawer、Lightbox 已开启。
+
 ### useScrollLock
 
 打开期间锁定 body 滚动，多个浮层同时打开时按引用计数释放：
@@ -303,4 +311,4 @@ useGamepadNavigation({ haptics: true });
 
 移动范围优先取最上层弹层的容器，Dialog、Drawer、Lightbox 已经声明容器，没有弹层时取整个文档。`role="listbox"`、`role="menu"`、`role="radiogroup"` 内部按 DOM 顺序移动，其余按元素在屏幕上的位置做空间选点。按键布局取 W3C 标准手柄：0 为 A、1 为 B、12 至 15 为方向键。
 
-返回值为 `{ connected, gamepadId, stop }`，可用于显示接入状态或主动停止轮询；组件卸载时会自动停止。
+返回值为 `{ connected, gamepadId, stop }`，可用于显示接入状态或主动停止轮询；组件卸载时会自动停止。轮询只在至少接入一个手柄时运行：`gamepadconnected` 启动，全部断开后停止；调用 `stop` 之后不再响应接入。
