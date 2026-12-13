@@ -26,7 +26,7 @@ export interface GamepadNavigationOptions {
 }
 
 export interface GamepadNavigation {
-    /** 是否已接入手柄。 */
+    /** 是否已接入可导航的手柄。 */
     connected: Ref<boolean>;
     /** 当前手柄 id，未接入时为 null。 */
     gamepadId: Ref<string | null>;
@@ -41,15 +41,22 @@ const LINEAR_GROUP_SELECTOR =
 const GROUP_ITEM_SELECTOR =
     '[role="option"]:not([aria-disabled="true"]), input[type="radio"]:not([disabled]), button:not([disabled])';
 
-/* W3C 标准手柄布局：12、13、14、15 为方向键，0 为 A，1 为 B。 */
-const DIRECTION_BUTTONS: Record<number, GamepadAction> = {
-    12: "up",
-    13: "down",
-    14: "left",
-    15: "right",
-};
-const CONFIRM_BUTTON = 0;
-const BACK_BUTTON = 1;
+/* 标准映射的编号由 W3C 规定：12–15 为方向键，0 为 A，1 为 B。 */
+const STANDARD_BUTTONS: readonly (readonly [GamepadAction, number])[] = [
+    ["up", 12],
+    ["down", 13],
+    ["left", 14],
+    ["right", 15],
+    ["confirm", 0],
+    ["back", 1],
+];
+
+const DIRECTIONS: ReadonlySet<GamepadAction> = new Set([
+    "up",
+    "down",
+    "left",
+    "right",
+]);
 
 const isVisible = (element: HTMLElement): boolean => {
     const rect = element.getBoundingClientRect();
@@ -161,9 +168,23 @@ const goBack = (): void => {
     (document.activeElement as HTMLElement | null)?.blur();
 };
 
+/* 两轴同时越过死区时只返回主导轴，斜推不会在同一帧触发两个方向。 */
+const stickDirection = (
+    pad: Gamepad,
+    deadzone: number,
+): GamepadAction | null => {
+    const axisX = pad.axes[0] ?? 0;
+    const axisY = pad.axes[1] ?? 0;
+
+    if (Math.abs(axisX) <= deadzone && Math.abs(axisY) <= deadzone) return null;
+
+    if (Math.abs(axisX) >= Math.abs(axisY)) return axisX < 0 ? "left" : "right";
+    return axisY < 0 ? "up" : "down";
+};
+
 /**
  * 手柄输入：方向键与左摇杆移动焦点，A 触发当前元素，B 关闭最上层弹层。
- * 轮询使用 requestAnimationFrame，只在至少接入一个手柄时运行，多手柄时只取第一个。
+ * 轮询使用 requestAnimationFrame，只在至少接入一个标准映射手柄时运行，多手柄时取第一个。
  */
 export const useGamepadNavigation = (
     options: GamepadNavigationOptions = {},
@@ -179,68 +200,76 @@ export const useGamepadNavigation = (
     const held = new Map<GamepadAction, { since: number; firedAt: number }>();
     let running = false;
     let frame = 0;
+    let hapticsBroken = false;
 
-    const vibrate = (pad: Gamepad, strong: number, weak: number): void => {
-        if (!haptics) return;
-        void pad.vibrationActuator?.playEffect("dual-rumble", {
-            duration: 60,
-            strongMagnitude: strong,
-            weakMagnitude: weak,
-        });
+    /*
+     * 只有标准映射约定按键与轴的含义，非标准映射（方向盘、飞行摇杆等）
+     * 的编号由设备决定，读数不可移植，因此不接管。
+     */
+    const activePad = (): Gamepad | null => {
+        for (const pad of navigator.getGamepads()) {
+            if (pad !== null && pad.connected && pad.mapping === "standard") {
+                return pad;
+            }
+        }
+        return null;
+    };
+
+    /* Firefox 与 iOS 没有 vibrationActuator，Safari 16.4 起才提供。 */
+    const pulse = (pad: Gamepad, strong: number, weak: number): void => {
+        if (!haptics || hapticsBroken) return;
+
+        const actuator: GamepadHapticActuator | null | undefined =
+            pad.vibrationActuator;
+        if (!actuator) return;
+
+        actuator
+            .playEffect("dual-rumble", {
+                duration: 60,
+                strongMagnitude: strong,
+                weakMagnitude: weak,
+            })
+            .catch((error: unknown) => {
+                /* 设备不支持 dual-rumble 时每次按压都会被拒，只提示一次。 */
+                hapticsBroken = true;
+                console.warn("anri-ui: 手柄震动不可用，已停止尝试", error);
+            });
     };
 
     const fire = (action: GamepadAction, pad: Gamepad): void => {
         switch (action) {
             case "confirm":
                 pressActive();
-                vibrate(pad, 0.5, 0.4);
+                pulse(pad, 0.5, 0.4);
                 return;
             case "back":
                 goBack();
-                vibrate(pad, 0.3, 0.2);
+                pulse(pad, 0.3, 0.2);
                 return;
             default:
                 moveFocus(action);
-                vibrate(pad, 0.1, 0.2);
+                pulse(pad, 0.1, 0.2);
         }
     };
 
     const readHeldActions = (pad: Gamepad): GamepadAction[] => {
-        const actions: GamepadAction[] = [];
+        const actions = new Set<GamepadAction>();
 
-        for (const [index, action] of Object.entries(DIRECTION_BUTTONS)) {
-            const button = pad.buttons[Number(index)];
-            if (button !== undefined && button.value > 0.5) actions.push(action);
+        /* value 是模拟量，扳机类按键的读数在阈值附近抖动，数字状态取 pressed。 */
+        for (const [action, index] of STANDARD_BUTTONS) {
+            if (pad.buttons[index]?.pressed === true) actions.add(action);
         }
 
-        const axisX = pad.axes[0] ?? 0;
-        const axisY = pad.axes[1] ?? 0;
-        if (axisX < -deadzone) actions.push("left");
-        if (axisX > deadzone) actions.push("right");
-        if (axisY < -deadzone) actions.push("up");
-        if (axisY > deadzone) actions.push("down");
+        const stick = stickDirection(pad, deadzone);
+        if (stick !== null) actions.add(stick);
 
-        if ((pad.buttons[CONFIRM_BUTTON]?.value ?? 0) > 0.5) {
-            actions.push("confirm");
-        }
-        if ((pad.buttons[BACK_BUTTON]?.value ?? 0) > 0.5) {
-            actions.push("back");
-        }
-
-        return actions;
-    };
-
-    const firstConnectedPad = (): Gamepad | null => {
-        for (const pad of navigator.getGamepads()) {
-            if (pad !== null && pad.connected) return pad;
-        }
-        return null;
+        return [...actions];
     };
 
     const tick = (now: number): void => {
         if (!running) return;
 
-        const pad = firstConnectedPad();
+        const pad = activePad();
 
         if (pad === null) {
             halt();
@@ -254,11 +283,6 @@ export const useGamepadNavigation = (
 
         for (const action of active) {
             const entry = held.get(action);
-            const isDirection =
-                action === "up" ||
-                action === "down" ||
-                action === "left" ||
-                action === "right";
 
             if (entry === undefined) {
                 held.set(action, { since: now, firedAt: now });
@@ -266,7 +290,7 @@ export const useGamepadNavigation = (
                 continue;
             }
 
-            if (!isDirection) continue;
+            if (!DIRECTIONS.has(action)) continue;
 
             const delay =
                 now - entry.since < repeatDelay ? repeatDelay : repeatInterval;
@@ -284,35 +308,50 @@ export const useGamepadNavigation = (
         frame = requestAnimationFrame(tick);
     };
 
-    const release = (): void => {
-        held.clear();
-        connected.value = false;
-        gamepadId.value = null;
-    };
-
     /* 只停循环、保留监听：手柄重新接入时靠接入事件再次启动。 */
     const halt = (): void => {
         running = false;
         if (frame !== 0) cancelAnimationFrame(frame);
         frame = 0;
-        release();
+        held.clear();
+        connected.value = false;
+        gamepadId.value = null;
     };
 
-    const stop = (): void => {
-        halt();
-        window.removeEventListener("gamepadconnected", onGamepadConnected);
-        window.removeEventListener("gamepaddisconnected", onGamepadDisconnected);
-    };
-
-    /* 轮询只在至少接入一个手柄时运行：接入事件启动，全部断开后停止。 */
-    const onGamepadConnected = (): void => {
+    const start = (): void => {
         if (running) return;
+        stopWaitingForGesture();
         running = true;
         frame = requestAnimationFrame(tick);
     };
 
+    const stop = (): void => {
+        halt();
+        window.removeEventListener("gamepadconnected", start);
+        window.removeEventListener("gamepaddisconnected", onGamepadDisconnected);
+        stopWaitingForGesture();
+    };
+
+    /*
+     * 规范把手柄暴露给脚本推迟到页面首次用户手势之后：在此之前
+     * getGamepads() 返回空列表，也不派发接入事件。
+     */
+    const onUserGesture = (): void => {
+        if (activePad() !== null) start();
+    };
+
+    const startWaitingForGesture = (): void => {
+        document.addEventListener("pointerdown", onUserGesture);
+        document.addEventListener("keydown", onUserGesture);
+    };
+
+    const stopWaitingForGesture = (): void => {
+        document.removeEventListener("pointerdown", onUserGesture);
+        document.removeEventListener("keydown", onUserGesture);
+    };
+
     const onGamepadDisconnected = (): void => {
-        if (firstConnectedPad() === null) {
+        if (activePad() === null) {
             halt();
         }
     };
@@ -325,13 +364,16 @@ export const useGamepadNavigation = (
             return;
         }
 
-        window.addEventListener("gamepadconnected", onGamepadConnected);
+        window.addEventListener("gamepadconnected", start);
         window.addEventListener("gamepaddisconnected", onGamepadDisconnected);
 
         /* 手柄在本页面已有过输入时不会再触发接入事件，挂载时直接检查一次。 */
-        if (firstConnectedPad() !== null) {
-            onGamepadConnected();
+        if (activePad() !== null) {
+            start();
+            return;
         }
+
+        startWaitingForGesture();
     });
 
     onUnmounted(stop);

@@ -309,6 +309,10 @@ useGamepadNavigation({ haptics: true });
 | `deadzone` | 0.5 | 摇杆死区，低于该值的位移视为未推动 |
 | `haptics` | false | 确认与返回时触发手柄震动 |
 
-移动范围优先取最上层弹层的容器，Dialog、Drawer、Lightbox 已经声明容器，没有弹层时取整个文档。`role="listbox"`、`role="menu"`、`role="radiogroup"` 内部按 DOM 顺序移动，其余按元素在屏幕上的位置做空间选点。按键布局取 W3C 标准手柄：0 为 A、1 为 B、12 至 15 为方向键。
+移动范围优先取最上层弹层的容器，Dialog、Drawer、Lightbox 已经声明容器，没有弹层时取整个文档。`role="listbox"`、`role="menu"`、`role="radiogroup"` 内部按 DOM 顺序移动，其余按元素在屏幕上的位置做空间选点。
 
-返回值为 `{ connected, gamepadId, stop }`，可用于显示接入状态或主动停止轮询；组件卸载时会自动停止。轮询只在至少接入一个手柄时运行：`gamepadconnected` 启动，全部断开后停止；调用 `stop` 之后不再响应接入。
+按键与摇杆只对 `mapping === "standard"` 的手柄生效：规范只对标准映射约定编号（0 为 A、1 为 B、12 至 15 为方向键），方向盘、飞行摇杆这类非标准映射的编号由设备决定，没有可移植语义，不参与导航。按键状态取 `GamepadButton.pressed`；摇杆只取位移更大的那条轴，斜推不会在同一个重复周期里跳两格。
+
+返回值为 `{ connected, gamepadId, stop }`，可用于显示接入状态或主动停止轮询；组件卸载时会自动停止。`connected` 与 `gamepadId` 只反映正在接管的标准映射手柄。轮询只在至少接入一个手柄时运行：`gamepadconnected` 启动，全部断开后停止；调用 `stop` 之后不再响应接入。
+
+浏览器约定取近两三年的版本（Chrome / Edge 100+、Firefox 110+、Safari 16.4+）。`haptics` 只有 Chrome、Edge 与 Safari 16.4+ 提供，Firefox 与 iOS 上没有震动能力，开启后不生效。按规范要求，页面在首次用户手势之前拿不到手柄（`getGamepads()` 返回空列表，也不派发接入事件），组合式函数会在首个手势之后补一次探测，接入后无需任何额外处理。
