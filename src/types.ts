@@ -1,10 +1,32 @@
 import type { MaybeRefOrGetter } from "vue";
 
+export type AnriSelectValue = string | number;
+
+export type AnriSelectModelValue =
+    | AnriSelectValue
+    | AnriSelectValue[]
+    | null
+    | undefined;
+
 export interface AnriSelectOption {
-    value: string | number;
+    value: AnriSelectValue;
     label: string;
     hint?: string;
     image?: string;
+    disabled?: boolean;
+}
+
+export interface AnriSelectOptionGroup {
+    label: string;
+    options: AnriSelectOption[];
+}
+
+export type AnriSelectItem = AnriSelectOption | AnriSelectOptionGroup;
+
+export interface AnriSelectLabels {
+    searchPlaceholder?: string;
+    empty?: string;
+    removeTag?: (label: string) => string;
 }
 
 export interface AnriPrevNextTarget {
@@ -61,6 +83,7 @@ export interface AnriLabels {
     loadMore?: Omit<AnriLoadMoreLabels, "loading">;
     prevNext?: AnriPrevNextLabels;
     lightbox?: Omit<AnriLightboxLabels, "close">;
+    select?: AnriSelectLabels;
     switchLanguage?: string;
     toggleTheme?: string;
 }

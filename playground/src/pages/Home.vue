@@ -23,9 +23,11 @@ import {
     AnriTextarea,
     AnriThemeToggle,
     AnriTooltip,
+    useAnriField,
     useImageViewer,
     useToast,
 } from "anri-ui";
+import type { AnriSelectItem } from "anri-ui";
 
 const query = ref("");
 const bio = ref("");
@@ -115,6 +117,38 @@ const selectOptions = [
     { value: "zh", label: "简体中文" },
     { value: "en", label: "English" },
     { value: "ja", label: "日本語" },
+];
+
+const formSelectValue = ref<string | undefined>("vue");
+const formSelectVariant = ref<string | undefined>("vue");
+const groupedSelectValue = ref<string | undefined>(undefined);
+const multiSelectValue = ref<string[]>(["vue", "ts"]);
+const fieldSelectValue = ref<string | undefined>(undefined);
+const fieldSelectError = computed(() =>
+    fieldSelectValue.value ? "" : "请选择一项技术栈",
+);
+const selectField = useAnriField({
+    invalid: () => fieldSelectError.value !== "",
+    message: () => fieldSelectError.value,
+});
+
+const groupedSelectOptions: AnriSelectItem[] = [
+    {
+        label: "前端框架",
+        options: [
+            { value: "vue", label: "Vue 3", hint: "Composition API" },
+            { value: "nuxt", label: "Nuxt 4", hint: "Full-stack" },
+            { value: "svelte", label: "Svelte", disabled: true },
+        ],
+    },
+    {
+        label: "语言与工具",
+        options: [
+            { value: "ts", label: "TypeScript", hint: "Strict" },
+            { value: "tailwind", label: "Tailwind CSS", hint: "v4" },
+            { value: "vite", label: "Vite", hint: "Bundler" },
+        ],
+    },
 ];
 
 const locales = [
@@ -475,6 +509,80 @@ const toggleMore = (): void => {
                         </AnriButton>
                     </template>
                 </AnriSelect>
+            </div>
+
+            <div class="mt-6 grid max-w-2xl grid-cols-1 gap-4 sm:grid-cols-2">
+                <AnriSelect
+                    v-model="formSelectValue"
+                    :options="groupedSelectOptions"
+                    placeholder="默认变体（可清空）"
+                    allow-clear
+                />
+                <AnriSelect
+                    v-model="formSelectVariant"
+                    :options="groupedSelectOptions"
+                    variant="soft"
+                    placeholder="soft 变体"
+                />
+                <AnriSelect
+                    v-model="formSelectVariant"
+                    :options="groupedSelectOptions"
+                    variant="filled"
+                    size="sm"
+                    placeholder="filled / sm"
+                />
+                <AnriSelect
+                    v-model="formSelectVariant"
+                    :options="groupedSelectOptions"
+                    variant="ghost"
+                    size="lg"
+                    placeholder="ghost / lg"
+                />
+                <AnriSelect
+                    v-model="groupedSelectValue"
+                    :options="groupedSelectOptions"
+                    placeholder="搜索 + 分组 + 禁用项"
+                    searchable
+                    allow-clear
+                />
+                <AnriSelect
+                    v-model="multiSelectValue"
+                    :options="groupedSelectOptions"
+                    placeholder="多选（支持搜索与折叠）"
+                    multiple
+                    searchable
+                    allow-clear
+                    :max-tag-count="2"
+                />
+                <AnriSelect
+                    v-model="formSelectValue"
+                    :options="groupedSelectOptions"
+                    placeholder="禁用状态"
+                    disabled
+                />
+                <div class="flex flex-col gap-1.5">
+                    <label
+                        :for="selectField.id"
+                        class="text-xs font-semibold text-on-background/70"
+                    >
+                        配合 useAnriField 校验
+                    </label>
+                    <AnriSelect
+                        v-model="fieldSelectValue"
+                        v-bind="selectField.attrs"
+                        :options="groupedSelectOptions"
+                        :invalid="selectField.invalid"
+                        placeholder="请选择一项技术栈"
+                        allow-clear
+                    />
+                    <p
+                        v-if="selectField.hasMessage"
+                        :id="selectField.messageId"
+                        class="text-xs text-error"
+                    >
+                        {{ fieldSelectError }}
+                    </p>
+                </div>
             </div>
         </section>
 

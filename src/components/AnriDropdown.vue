@@ -1,7 +1,8 @@
 <template>
     <div
         ref="rootRef"
-        class="relative inline-block"
+        class="relative"
+        :class="props.block ? 'block w-full' : 'inline-block'"
         :style="anchored ? { anchorName } : undefined"
         @mouseenter="onMouseEnter"
         @mouseleave="onMouseLeave"
@@ -29,6 +30,11 @@
                 :popover="anchored ? 'manual' : undefined"
                 :data-placement="anchored ? props.placement : undefined"
                 :data-align="anchored ? props.align : undefined"
+                :data-match-width="
+                    anchored && props.matchTriggerWidth && !props.widthClass
+                        ? ''
+                        : undefined
+                "
                 :style="anchored ? { positionAnchor: anchorName } : undefined"
                 :role="panelRole"
             >
@@ -50,6 +56,8 @@ const props = withDefaults(
     defineProps<{
         align?: Align;
         placement?: Placement;
+        block?: boolean;
+        matchTriggerWidth?: boolean;
         widthClass?: string;
         offsetClass?: string;
         panelClass?: string;
@@ -62,7 +70,9 @@ const props = withDefaults(
     {
         align: "right",
         placement: "bottom",
-        widthClass: "w-56",
+        block: false,
+        matchTriggerWidth: false,
+        widthClass: "",
         offsetClass: "",
         panelClass: "",
         panelRole: "dialog",
@@ -217,11 +227,17 @@ const transitionClasses = computed(() =>
         : {},
 );
 
+const resolvedWidthClass = computed(() => {
+    if (props.widthClass) return props.widthClass;
+    if (props.matchTriggerWidth) return anchored ? "" : "min-w-full";
+    return "w-56";
+});
+
 const panelClassList = computed(() => [
     "flex flex-col gap-1 rounded-xl bg-surface p-2 shadow-float backdrop-blur-md",
     ORIGIN_CLASS[props.placement][props.align],
     props.offsetClass || (props.placement === "top" ? "mb-3" : "mt-3"),
-    props.widthClass,
+    resolvedWidthClass.value,
     props.panelClass,
     anchored
         ? "anri-dropdown-panel m-0 overflow-visible text-inherit"
@@ -251,5 +267,9 @@ const panelClassList = computed(() => [
 
 .anri-dropdown-panel[data-align="left"] {
     left: anchor(left);
+}
+
+.anri-dropdown-panel[data-match-width] {
+    min-width: anchor-size(width);
 }
 </style>

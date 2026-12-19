@@ -139,13 +139,14 @@ module 负责以下配置：
 | 字段 | 使用位置 |
 | --- | --- |
 | `close` | Dialog、Drawer、Lightbox、Toast |
-| `clear` | Input 清空 action |
-| `search` | Input 搜索 action |
+| `clear` | Input、Select 清空 action |
+| `search` | Input 搜索 action、Select 默认搜索占位 |
 | `loading` | Spinner、LoadMore |
 | `pagination` | Pagination |
 | `loadMore` | LoadMore |
 | `prevNext` | PrevNextNav |
 | `lightbox` | Lightbox |
+| `select` | Select（搜索占位、空态与移除已选标签） |
 | `switchLanguage` | LocaleSelect |
 | `toggleTheme` | ThemeToggle |
 
@@ -178,6 +179,11 @@ provideAnriLabels({
         next: "下一张",
         zoom: "滚轮缩放",
         pan: "滚轮上下滑动",
+    },
+    select: {
+        searchPlaceholder: "搜索选项",
+        empty: "暂无选项",
+        removeTag: (label) => `移除 ${label}`,
     },
     switchLanguage: "切换语言",
     toggleTheme: "切换主题",
@@ -280,7 +286,7 @@ const nameField = useAnriField({
 </template>
 ```
 
-`nameField.attrs` 包含 `id`、`aria-describedby`、`aria-invalid`；输入框的 `invalid` 负责错误态配色。
+`nameField.attrs` 包含 `id`、`aria-describedby`、`aria-invalid`；`AnriInput`、`AnriTextarea` 与 `AnriSelect` 均可直接透传该属性，并通过 `invalid` 切换错误态配色。
 
 ### useRovingFocus
 

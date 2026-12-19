@@ -70,7 +70,12 @@ export type {
     AnriPaginationLabels,
     AnriPrevNextLabels,
     AnriPrevNextTarget,
+    AnriSelectItem,
+    AnriSelectLabels,
+    AnriSelectModelValue,
     AnriSelectOption,
+    AnriSelectOptionGroup,
+    AnriSelectValue,
     AnriToastItem,
     AnriToastType,
 } from "./types";

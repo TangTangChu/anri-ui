@@ -11,8 +11,8 @@
 | `AnriDialog` | 基于原生 `<dialog>` 渲染在浏览器顶层，打开期间背景不可交互，Tab 在对话框内首尾循环；支持 Esc、Android 返回手势和点击遮罩关闭；`footer` 插槽的按钮默认右对齐，作用域暴露 `close`。 |
 | `AnriDrawer` | 从底部滑入的抽屉，通过 `v-model` 工作，不依赖特定屏幕断点；与 `AnriDialog` 共用同一套宿主，打开时锁定背景滚动、聚焦面板，Esc 关闭，多个弹层叠放时后打开的在上；可用 `panel-class` 覆盖面板样式。 |
 | `AnriOverlay` | `AnriDialog`、`AnriDrawer`、`AnriLightbox` 共用的宿主：基于原生 `<dialog>` 的全屏遮罩，通过 `v-model` 控制开关，渲染在浏览器顶层，层级只取决于打开顺序；`close-on-backdrop` 控制点击遮罩是否关闭，`labelled-by` 指向提供可访问名称的元素。 |
-| `AnriDropdown` | 面板渲染在浏览器顶层，不会被祖先的 `overflow` 裁剪；支持点击外部关闭、悬停打开、Esc 关闭并把焦点还给触发元素，以及 top 和 bottom 两个方向；靠近视口边缘时自动翻转。 |
-| `AnriSelect` | 基于 `AnriDropdown` 实现，选项可以携带图片；展开后聚焦当前选项，方向键与 Home、End 切换选项，Esc 关闭。 |
+| `AnriDropdown` | 面板渲染在浏览器顶层，不会被祖先的 `overflow` 裁剪；支持点击外部关闭、悬停打开、Esc 关闭并把焦点还给触发元素，以及 top 和 bottom 两个方向；靠近视口边缘时自动翻转；支持 `block` 占满父级宽度与 `match-trigger-width` 令面板至少与触发器等宽。 |
+| `AnriSelect` | 基于 `AnriDropdown` 实现，未提供 `#trigger` 插槽时渲染与 `AnriInput` 对齐的表单选择框（提供 default、soft、filled、ghost 四种变体与 sm、md、lg 三种尺寸，支持 `placeholder`、`disabled`、`invalid`、`allow-clear` 与 `useAnriField` 属性透传，面板自动与触发器等宽）；选项支持图片、`hint`、`disabled` 与分组结构；支持 `searchable` 本地搜索过滤（可传 `filter-option` 自定义规则）与 `multiple` 多选模式（支持 `max-tag-count` 折叠）；展开后支持方向键、Home、End 与 Esc 键盘导航。 |
 | `AnriSwitch` | 受控开关，通过 `v-model` 工作，提供 sm、md、lg 三种尺寸。 |
 | `AnriRadioGroup` | 单选组，通过 `options` 与 `v-model` 工作，自动生成原生 radio 的分组名。 |
 | `AnriPagination` | 提供 default 和 compact 两种布局；default 布局按组件自身宽度切换，不足 640px 时收窄省略，不足 400px 时降级为输入框，根元素需保持块级宽度。 |
